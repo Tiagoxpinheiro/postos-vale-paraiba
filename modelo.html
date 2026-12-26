@@ -160,7 +160,7 @@ function filtrados(){
 function enquadrar(){
   const r=filtrados(),perto=$('cid').value||$('busca').value.trim()||!r.length;
   const pts=[...r,...(perto&&$('reg').checked?semPreco():[])].filter(p=>p.pos).map(p=>p.pos.slice(0,2));
-  if(mapa&&pts.length)mapa.fitBounds(pts,{padding:[34,34],maxZoom:15});
+  if(mapa&&pts.length)mapa.fitBounds(pts,{padding:[34,34],maxZoom:15,animate:false});
 }
 function avisar(t){$('msg').textContent=t;$('msg').hidden=!t}
 function fechar(){sel=null;$('ficha').hidden=true;$('perto').hidden=false;pinos()}
