@@ -5,100 +5,271 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Postos do Vale</title>
 <meta name="description" content="Mapa com preços de combustível em postos do Vale do Paraíba e Litoral Norte, com dados públicos da ANP.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffd21f'/%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='none' stroke='%2317180f' stroke-width='2'/%3E%3Cpath d='M12 24V9h5a4.500 4.500 0 0 1 0 9h-5' fill='none' stroke='%2317180f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fontes/NationalPark-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/NationalPark-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#14150f);--ink:light-dark(#17180f,#f5f4ea);--mute:light-dark(#5b5c50,#b5b5a6);--line:light-dark(#dcdcd0,#383a2e);--amar:#ffd21f;--preto:#17180f;--ok:light-dark(#00664f,#62d9b5)}
+/* Linguagem: totem de preço e placa de estrada.
+   Amarelo e preto em faixas inteiras; o preço manda; a placa (fundo amarelo com filete interno) marca só o preço em destaque. */
+@font-face{font-family:"National Park";font-weight:400;font-display:swap;src:url(fontes/NationalPark-Regular.woff2) format("woff2")}
+@font-face{font-family:"National Park";font-weight:700;font-display:swap;src:url(fontes/NationalPark-Bold.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --amar:#ffd21f;--preto:#17180f;--branco:#fff;--cinza:#c9c9b9;--risco:#4a4b3d;
+  --bg:light-dark(#fff,#26271d);--ink:light-dark(#17180f,#f7f6ec);--mute:light-dark(#55564a,#c2c2b2);--line:light-dark(#cfcfc2,#4d4e40);
+  --barato:#0b7a4b;--medio:#b27f00;--caro:#c4321f;
+  --foco:light-dark(#17180f,#ffd21f);--canto:7px;--lado:16px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{height:100%;height:100dvh;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.45 "National Park","Trebuchet MS",system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
-header{background:var(--amar);color:var(--preto);padding:10px 16px 12px}
-.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:clamp(19px,5.6vw,24px);line-height:1.1;margin:0;letter-spacing:-.01em}
-#data{margin:2px 0 0;font-size:13px}
-.modo{display:flex;background:var(--preto);border-radius:10px;padding:3px;flex:none}
-.modo button{border:0;background:none;color:#fff;min-height:40px;padding:0 10px;font-size:15px;border-radius:8px;font-weight:600}
-.modo [aria-pressed=true]{background:#fff;color:var(--preto)}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
-.chips button{flex:none;min-height:42px;padding:0 14px;border:2px solid var(--preto);border-radius:21px;background:none;font-weight:600}
-.chips [aria-pressed=true]{background:var(--preto);color:#fff}
-.filtros{display:flex;gap:8px;margin-top:8px;max-width:640px}
-#cid,#busca{flex:1 1 0;width:0;min-height:44px;font-size:16px;border:1px solid var(--preto);border-radius:8px;background:#fff;color:var(--preto);padding:0 10px;color-scheme:light}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Preço: cifrão pequeno, número grande, algarismos da mesma largura */
+.cifra{font-weight:700;line-height:1;white-space:nowrap;font-feature-settings:"tnum"}
+.cifra small{font-size:.46em;margin-right:.16em}
+.placa{display:inline-block;background:var(--amar);color:var(--preto);border-radius:var(--canto);padding:.2em .3em .17em;box-shadow:inset 0 0 0 3px var(--amar),inset 0 0 0 5px var(--preto)}
+.troca{animation:troca .26s ease-out}
+@keyframes troca{from{transform:scaleY(0)}}
+
+/* Cabeçalho */
+header{position:relative;flex:none;background:var(--amar);color:var(--preto);padding:12px var(--lado) 0;overflow:hidden;--foco:#17180f}
+header>:not(.curvas){position:relative}
+.curvas{position:absolute;top:-64px;right:-92px;width:240px;height:190px;fill:none;stroke:var(--preto);stroke-width:1.6;stroke-linejoin:round;opacity:.5}
+h1{font-size:clamp(29px,9vw,36px);line-height:1;letter-spacing:-.02em;margin:0}
+#data{margin:4px 0 0;font-size:15px;line-height:1.3}
+/* Como no cartaz, a letra abre espaço nas curvas */
+h1,#data{text-shadow:0 0 3px var(--amar),0 0 3px var(--amar),0 0 4px var(--amar),0 0 4px var(--amar),0 0 5px var(--amar),0 0 5px var(--amar)}
+.filtros{display:flex;gap:8px;margin:12px 0}
+#cid,#busca{flex:1.15 1 0;width:0;height:46px;font-size:16px;border:2px solid var(--preto);border-radius:var(--canto);background:var(--branco);color:var(--preto);padding:0 9px;color-scheme:light}
+#busca{flex-grow:1}#cid{padding:0 2px 0 5px}
+#busca::placeholder{color:#55564a;opacity:1}
+.aviso{background:var(--preto);color:var(--branco);padding:10px 14px;border-radius:var(--canto);margin:0 0 12px;font-size:15px}
+#tcap{display:none}
+
+/* Totem: cada combustível com o menor preço do filtro atual */
+.chips{display:flex;overflow-x:auto;margin:0 calc(-1*var(--lado));background:var(--preto);color:var(--branco);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:6px 11px 5px;border:0;border-right:1px solid var(--risco);background:none;text-align:left;font-size:15px;line-height:1.15;--foco:#ffd21f;outline-offset:-5px}
+.chips button:last-child{border:0}
+.chips .cifra{font-size:24px;color:var(--amar)}
+.chips .cifra small{font-size:13px;font-weight:400;margin:0}
+.chips .cifra.nada{font-size:15px;line-height:25px;font-weight:400;color:var(--cinza)}
+.chips [aria-pressed=true]{background:var(--amar);color:var(--preto);--foco:#17180f}
+.chips [aria-pressed=true] span,.chips [aria-pressed=true] small{font-weight:700}
+.chips [aria-pressed=true] .cifra{color:inherit}
+
+/* Mapa, Lista, Cidades: embaixo no celular, ao alcance do polegar */
+.modo{order:3;flex:none;display:flex;background:var(--preto);color:var(--branco)}
+.modo button{flex:1;min-height:56px;border:0;background:none;font-size:18px;font-weight:700;--foco:#ffd21f;outline-offset:-6px}
+.modo [aria-pressed=true]{background:var(--amar);color:var(--preto);--foco:#17180f}
 main{flex:1;min-height:0;position:relative}
-#mapa{position:absolute;inset:0;z-index:0;background:#e9e8e2}
+
+/* Mapa */
+#vmapa{position:absolute;inset:0;overflow:hidden}
+#mapa{position:absolute;inset:0;z-index:0;background:light-dark(#ebebe6,#26271d);font:inherit}
+#mapa .leaflet-tile-pane{filter:grayscale(.85) contrast(.95)}
+#mapa .leaflet-top{top:60px}
+#mapa .leaflet-bar{border:2px solid var(--preto);border-radius:var(--canto);box-shadow:none;overflow:hidden}
+#mapa .leaflet-bar a{width:44px;height:44px;line-height:42px;font:700 26px/42px "National Park",sans-serif;color:var(--preto);background:var(--branco);border-color:var(--preto);border-radius:0;outline-offset:-5px;--foco:#17180f}
+#mapa .leaflet-bar a.leaflet-disabled{color:#8b8b80}
+#mapa .leaflet-bottom{right:0}#mapa .leaflet-control-attribution{float:none;margin:0;height:20px;line-height:18px;font-size:12px;background:var(--branco);color:var(--preto);padding:1px 6px}
+#mapa .leaflet-control-attribution a{color:inherit;text-decoration:underline}
+#mapa :focus-visible{outline:3px solid var(--foco)}
 .pino svg{display:block;filter:drop-shadow(0 1px 1px #0006)}
 .pino.sel{z-index:9999!important}
 .pino.sel svg{transform:scale(1.45);transform-origin:50% 100%}
-.leg{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#17180f;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 4px #0004}
-.leg label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
-.leg input{width:18px;height:18px;margin:0;accent-color:#5d6470}
-.leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
-#perto{position:absolute;right:10px;bottom:34px;z-index:2;min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--amar);color:var(--preto);font-weight:700;box-shadow:0 2px 6px #0005}
-#msg{position:absolute;left:10px;right:10px;bottom:90px;z-index:2;margin:auto;max-width:420px;background:var(--preto);color:#fff;padding:10px 14px;border-radius:8px;font-size:15px}
-#ficha{position:absolute;left:10px;right:10px;bottom:28px;z-index:3;max-width:440px;margin:auto;background:var(--bg);border-radius:14px;padding:16px;box-shadow:0 4px 20px #0006;max-height:calc(100% - 40px);overflow:auto}
-#ficha h2{margin:0 40px 0 0;font-size:18px;line-height:1.25}
-#ficha p{margin:4px 0;font-size:14px;color:var(--mute)}
-#ficha .preco{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--ink);font-size:15px;line-height:1.3}
-.preco b{flex:none;font-size:36px;line-height:1;font-variant-numeric:tabular-nums;background:var(--amar);color:var(--preto);border-radius:8px;padding:5px 10px 7px}
-#ficha dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px;margin:8px 0;border-top:1px solid var(--line);padding-top:8px}
-#ficha dl div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-#ficha dd{margin:0;flex:none;font-weight:700;font-variant-numeric:tabular-nums}
-#fechar{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:50%;background:none;font-size:26px;line-height:1}
-.ir{display:inline-flex;align-items:center;min-height:44px;color:var(--ok);font-weight:600}
-#painel{position:absolute;inset:0;overflow:auto;padding:16px max(16px,calc(50vw - 440px)) 32px}
-.res{display:grid;grid-template-columns:repeat(3,1fr);background:var(--preto);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px}
-.res b{display:block;font-size:clamp(20px,5.5vw,28px);line-height:1.2;color:var(--amar);font-variant-numeric:tabular-nums}
-summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;border-top:1px solid var(--line)}
-#regs li{grid-template-columns:minmax(0,1fr)}
-#painel .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400;font-size:16px;margin-top:6px}
-.chk input{width:22px;height:22px;flex:none;accent-color:var(--ok)}
-#resumo{margin:10px 0;font-weight:600}
+.leg .b{background:var(--barato);color:var(--branco)}
+.leg .m{background:var(--medio);color:var(--preto)}
+.leg .c{background:var(--caro);color:var(--branco)}
+.leg{position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;--foco:#17180f}
+.leg>*{pointer-events:auto}
+#leg{display:flex;color:var(--preto);border-bottom:2px solid var(--preto)}
+#leg div{flex:1 1 0;padding:5px 6px 4px;font-size:14px;line-height:1.2;text-align:center;border-left:2px solid var(--preto)}
+#leg div:first-child{border:0}
+#leg b{display:block}
+.leg label{display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;margin:8px 10px 0 auto;padding:0 12px 0 10px;background:var(--branco);color:var(--preto);border:2px solid var(--preto);border-radius:var(--canto);font-size:15px;cursor:pointer}
+.leg input{width:20px;height:20px;margin:0;accent-color:#5d6470}
+#perto{position:absolute;right:10px;bottom:32px;z-index:2;min-height:50px;padding:0 18px;border:2px solid var(--preto);border-radius:var(--canto);background:var(--amar);color:var(--preto);font-weight:700;font-size:18px;--foco:#17180f}
+#msg{position:absolute;left:10px;right:10px;bottom:94px;z-index:2;margin:auto;max-width:440px;box-shadow:0 0 0 2px light-dark(transparent,#8a8b78);background:var(--preto);color:var(--branco);padding:12px 14px;border-radius:var(--canto);font-size:16px}
+
+/* Ficha: o totem do posto */
+#ficha{position:absolute;left:0;right:0;bottom:20px;z-index:3;background:var(--preto);color:var(--branco);padding:14px var(--lado) 14px;max-height:calc(100% - 170px);overflow:auto;overscroll-behavior:contain;box-shadow:0 0 0 2px light-dark(transparent,#8a8b78);animation:sobe .22s ease-out;--foco:#ffd21f}
+@keyframes sobe{from{transform:translateY(48px)}}
+#ficha h2{margin:0 44px 0 0;font-size:22px;line-height:1.15}
+#ficha p{margin:6px 0 0;font-size:15px;line-height:1.35;color:var(--cinza)}
+#ficha .preco{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0;color:var(--branco);font-size:17px;line-height:1.2}
+#ficha .preco .cifra{font-size:48px}
+/* Com a ficha aberta, o mapa que sobra fica para o pino */
+.leg:has(~#ficha:not([hidden])) #lreg{display:none}
+#ficha dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0 0 12px}
+#ficha dl div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;border-top:1px solid var(--risco);padding:6px 0 4px;font-size:15px;line-height:1.2}
+#ficha dl div:only-child{grid-column:1/-1}
+#ficha dd{margin:0 0 0 auto;font-size:21px;color:var(--amar)}
+#fechar{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;font-size:32px;line-height:1}
+.acoes{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center}
+.ir,li button{display:inline-flex;align-items:center;min-height:44px;border:0;background:none;padding:0;color:var(--ink);font-weight:700;text-align:left;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+#ficha .acoes{gap:8px}
+#ficha .ir{flex:1 1 auto;justify-content:center;min-height:48px;padding:0 9px;font-size:16px;border:2px solid var(--amar);border-radius:var(--canto);color:var(--amar);text-decoration:none}
+#ficha .ir:first-child{background:var(--amar);color:var(--preto)}
+
+/* Lista */
+#painel,#vcid{position:absolute;inset:0;overflow:auto;padding:18px var(--lado) 32px}
+.regua{position:relative;height:40px;padding:0;background:var(--preto);margin:0 calc(-1*var(--lado))}
+.regua div{position:absolute;inset:0 var(--lado)}
+.regua i{position:absolute;top:9px;bottom:9px;width:3px;margin-left:-1.5px;background:var(--amar);opacity:.62}
+.regua .med{top:0;bottom:0;width:5px;margin-left:-2.5px;background:var(--branco);opacity:1}
+#painel:has(.regua:not([hidden])){padding-top:0}
+.res{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:10px;padding:12px 0 4px;font-size:15px;line-height:1.2}
+.res div:nth-child(2){text-align:center}.res div:last-child{text-align:right}
+.res .cifra{display:block;margin-top:3px;font-size:clamp(20px,6.6vw,34px)}
+#rleg{margin:4px 0 8px;font-size:15px;color:var(--mute)}
+.chk{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:10px;line-height:1.25}
+.chk input{width:24px;height:24px;margin:0;flex:none;color-scheme:light;accent-color:light-dark(#17180f,#ffd21f)}
+#resumo{margin:10px 0 6px;font-weight:700;font-size:19px;line-height:1.25}
 ol{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
-.pos{font-size:18px;font-weight:700;color:var(--mute)}
-li h3{margin:0;font-size:17px;line-height:1.25}
-li p{margin:2px 0;color:var(--mute);font-size:15px}
-li button{border:0;background:none;padding:0;min-height:44px;color:var(--ok);font-weight:600;text-decoration:underline}
-.val{text-align:right}
-.val b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.val span{font-size:14px;color:var(--mute)}
-.min b{background:var(--amar);color:var(--preto);padding:2px 8px;border-radius:6px}
-.aviso{background:var(--preto);color:#fff;padding:10px 14px;border-radius:8px;margin:8px 0 0;font-size:14px}
-#vcid{position:absolute;inset:0;overflow:auto;padding:16px max(16px,calc(50vw - 440px)) 32px}
-#vcid h2{margin:0;font-size:20px;line-height:1.25}
-#vcid h3{margin:28px 0 4px;font-size:18px}
-#vcid p{margin:4px 0;color:var(--mute);font-size:15px}
-.agora{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0}
-.agora b{font-size:40px;line-height:1;background:var(--amar);color:var(--preto);border-radius:8px;padding:5px 10px 7px}
-.agora span{font-size:17px;font-weight:600}
-#graf{position:relative;margin-top:14px}
-#graf svg{display:block;width:100%;height:190px;overflow:visible;touch-action:pan-y}
-#graf text{fill:var(--mute);font-size:13px}#graf text.f{fill:var(--ink);font-weight:700;font-size:14px}
-#dica{position:absolute;top:0;pointer-events:none;background:var(--preto);color:#fff;border-radius:6px;padding:5px 9px;font-size:13px;line-height:1.35;white-space:nowrap}
-table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:6px 4px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
-#comp button{display:grid;grid-template-columns:minmax(0,9.5em) minmax(40px,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px}
-#comp button[aria-current=true]{font-weight:700}
-#comp i{position:relative;height:2px;background:var(--line)}
-#comp i::before{content:"";position:absolute;left:var(--x);top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
-#comp [aria-current=true] i::before{background:var(--amar);box-shadow:0 0 0 2px var(--ink)}
-#comp span:last-child{text-align:right;font-variant-numeric:tabular-nums}#comp small{display:block;color:var(--mute);font-weight:400;font-size:13px}
-.acoes{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
-.foto{border:2px solid var(--ok);border-radius:22px;padding:0 16px;text-decoration:none}
-footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var(--mute)}footer a{color:var(--ok)}
+#lista{--cp:112px}#lista.gas{--cp:134px}
+#lista li{display:grid;grid-template-columns:var(--cp) minmax(0,1fr);gap:0 14px;padding:16px 0 8px;border-top:2px solid var(--line)}
+#lista .val{grid-row:span 2;font-size:15px;line-height:1.35;color:var(--mute)}
+#lista .val .cifra{display:block;width:fit-content;font-size:36px;margin:0 0 6px;color:var(--ink)}
+#lista .val .placa{color:var(--preto);margin:-6px 0 6px -8px}
+.pos{color:var(--mute)}
+li h3{margin:0;font-size:19px;line-height:1.2}
+li p{margin:4px 0 0;color:var(--mute);font-size:16px;line-height:1.35}
+li .dica{color:var(--ink)}
+#regs li{padding:14px 0 6px;border-top:2px solid var(--line)}
+summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:700;border-top:2px solid var(--line)}
+footer{border-top:2px solid var(--line);margin-top:24px;padding-top:6px;font-size:15px;color:var(--mute);max-width:46em}
+footer a{color:var(--ink);text-underline-offset:3px}
+
+/* Cidades */
+#vcid h2{margin:0;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+#vcid h3{margin:0 0 4px;font-size:23px;line-height:1.15}
+#vcid p{margin:6px 0 0;color:var(--mute);font-size:16px}
+.cdir{margin-top:32px}
+.agora{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:14px 0 10px}
+.agora .cifra{font-size:60px}
+.agora span{flex:1 1 9em;font-size:19px;font-weight:700;line-height:1.2}
+#graf{position:relative;margin:18px 0 14px}
+#graf svg{display:block;width:100%;height:210px;overflow:visible;touch-action:pan-y}
+#graf text{fill:var(--mute);font-size:14px;font-feature-settings:"tnum"}#graf text.f{fill:var(--ink);font-weight:700;font-size:18px}
+#dica{position:absolute;top:0;pointer-events:none;background:var(--preto);color:var(--branco);border-radius:5px;padding:5px 9px;font-size:14px;line-height:1.35;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:16px;font-feature-settings:"tnum"}
+th,td{text-align:right;padding:7px 4px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+#comp{margin-top:12px}
+#comp button{display:grid;grid-template-columns:minmax(0,7.7em) minmax(30px,1fr) 6.3em;gap:4px 12px;align-items:center;width:100%;min-height:62px;padding:8px 0;border:0;border-top:2px solid var(--line);background:none;text-align:left;font-size:17px;line-height:1.2}
+#comp button[aria-current=true]{background:var(--amar);color:var(--preto);margin:0 -10px;padding:8px 10px;width:calc(100% + 20px);border-color:var(--amar);font-weight:700;--foco:#17180f;outline-offset:-4px}
+#comp i{position:relative;height:3px;background:var(--line)}
+#comp i::before{content:"";position:absolute;left:var(--x);top:-9px;width:5px;height:21px;margin-left:-2.5px;background:var(--ink)}
+#comp [aria-current=true] i,#comp [aria-current=true] i::before{background:var(--preto)}
+#comp button>span:last-child{text-align:right}
+#comp .cifra{font-size:24px}
+#comp small.var{display:block;color:var(--mute);font-weight:400;font-size:14px;margin-top:2px}
+#comp [aria-current=true] small.var{color:inherit}
+
+@media (hover:hover){
+  .chips button:hover:not([aria-pressed=true]),.modo button:hover:not([aria-pressed=true]){background:#33342a}
+  .ir:hover,li button:hover{text-decoration-thickness:4px}
+  #comp button:hover:not([aria-current=true]) i::before{background:var(--amar);outline:2px solid var(--ink)}
+}
+
+@media (max-width:349px){#cid,#busca{font-size:16px}#cid{flex-grow:1.35}#leg div{padding:5px 2px 4px;font-size:13px}}
+
+/* Telas baixas: o mapa vem primeiro */
+@media (max-width:899px) and (max-height:700px){
+  header{padding-top:8px}.topo{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}#data{margin:0;font-size:14px}
+  h1{font-size:25px}.filtros{margin:8px 0}.chips button{min-height:56px}.modo button{min-height:48px}
+  #ficha{max-height:calc(100% - 134px)}#ficha .preco{margin:8px 0}#ficha .preco .cifra{font-size:40px}
+}
+
+/* Celular deitado: a ficha vai para o lado do mapa */
+@media (max-width:899px) and (max-height:480px){
+  #ficha{left:auto;top:0;width:52%;max-height:none}
+  .leg:has(~#ficha:not([hidden])){display:none}#vmapa:has(#ficha:not([hidden])) .leaflet-top{top:0}
+}
+
+/* Computador: coluna-totem à esquerda, conteúdo à direita */
+@media (min-width:900px){
+  :root{--lado:36px}
+  body{display:grid;grid-template:auto minmax(0,1fr)/336px minmax(0,1fr)}
+  header{grid-row:1/3;display:flex;flex-direction:column;padding:28px 24px 0;overflow:hidden auto}
+  .curvas{top:-96px;right:-250px;width:560px;height:444px;stroke-width:1.2}
+  h1{font-size:62px;line-height:.92;max-width:4.4em}
+  #data{margin-top:12px;font-size:16px}
+  .filtros{flex-direction:column;margin:22px 0}
+  #cid,#busca{flex:none;width:100%}
+  #tcap{display:block;margin:0 -24px;padding:16px 24px 8px;background:var(--preto);color:var(--cinza);font-size:16px;line-height:1.25}
+  .chips{flex:1 0 auto;flex-direction:column;margin:0 -24px;overflow:visible}
+  .chips button{flex:0 0 auto;height:58px;min-height:0;flex-direction:row;align-items:center;justify-content:space-between;padding:4px 24px 2px;border:0;border-top:1px solid var(--risco);font-size:18px}
+  .chips button:last-child{border-top:1px solid var(--risco)}
+  .chips .cifra{font-size:36px}
+  .chips .cifra small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .chips .cifra.nada{font-size:17px}
+  .modo{order:0;background:var(--preto)}
+  .modo button{flex:0 0 auto;min-height:60px;padding:0 30px;font-size:20px}
+  .leg{display:flex;align-items:flex-start}
+  #leg{border:2px solid var(--preto);border-width:0 2px 2px 0}
+  #leg div{flex:1 0 auto;padding:7px 18px 6px;font-size:15px;white-space:nowrap}
+  .leg label{margin:10px 0 0 12px}
+  #mapa .leaflet-top{top:62px}
+  #mapa .leaflet-bottom{right:auto}
+  #perto{right:20px;bottom:36px}
+  #ficha{left:auto;right:28px;top:28px;bottom:auto;width:372px;max-height:calc(100% - 56px);padding:24px 24px 20px;border:0;border-radius:var(--canto)}
+  /* O totem fica em pé: a haste, por trás da ficha, desce até a base do mapa */
+  #vmapa:has(#ficha:not([hidden]))::after{content:"";position:absolute;z-index:2;top:120px;bottom:0;right:139px;width:150px;border:solid light-dark(#17180f,#8a8b78);border-width:0 32px;animation:sobe .22s ease-out}
+  #ficha h2{font-size:27px;line-height:1.1}
+  #ficha .preco{margin:18px 0;font-size:18px}
+  #ficha .preco .cifra{font-size:78px}
+  #ficha dl{margin-bottom:16px}#ficha dl:not(:has(div:nth-child(3))){grid-template-columns:1fr}
+  #ficha dl div{font-size:18px;padding:8px 0 5px}
+  #ficha dd{font-size:28px}#ficha dl:has(div:nth-child(3)){gap:0 14px}#ficha dl:has(div:nth-child(3)) div{gap:0 4px;font-size:16px}#ficha dl:has(div:nth-child(3)) dd{font-size:21px}
+  #painel,#vcid{padding-bottom:48px}
+  #painel>*{max-width:1080px}
+  #painel>.regua{max-width:none;height:56px;border-top:1px solid var(--risco)}
+  .regua i{top:12px;bottom:12px}.regua .med{top:0;bottom:0}
+  .res{padding-top:16px}.res .cifra{font-size:46px}
+  .linha1 .chk{margin:0}.linha1{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:14px 0 10px}
+  #resumo{margin:0;font-size:22px}
+  #lista{--cp:150px}#lista.gas{--cp:184px}
+  #lista li{grid-template-columns:var(--cp) minmax(0,1fr) auto;gap:0 28px;padding:18px 0 14px}
+  #lista .val{grid-row:auto}
+  #lista .val .cifra{font-size:48px}
+  #lista .acoes,#lista li>button{align-self:start}
+  li h3{font-size:22px}
+  #regs{columns:2;column-gap:36px}#regs li{break-inside:avoid}
+  #vcid{padding-top:32px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 48px;align-content:start}
+  #vcid h2{font-size:38px}.agora .cifra{font-size:104px}.agora span{font-size:23px}
+  .cdir{margin:0}#vcid footer{grid-column:1/-1}
+  #graf svg{height:260px}
+}
+@media (min-width:900px) and (max-height:779px){
+  header{padding-top:18px}h1{font-size:46px}#data{margin-top:8px}.filtros{margin:12px 0}#tcap{padding:10px 24px 6px}
+  .chips button{height:50px}.chips .cifra{font-size:30px}
+}
+@media (min-width:900px) and (max-width:1180px){
+  #vcid{display:block}.cdir{margin-top:36px}#ficha{width:330px;right:16px;top:62px;max-height:calc(100% - 82px)}#vmapa:has(#ficha:not([hidden]))::after{right:106px}
+}
+@media (prefers-color-scheme:dark){
+  #mapa .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.8) brightness(.95) contrast(.85)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="topo"><div><h1>Postos do Vale</h1><p id="data"></p></div>
-    <div class="modo" role="group" aria-label="Modo de exibição"><button id="bmapa" type="button" aria-pressed="true">Mapa</button><button id="blista" type="button" aria-pressed="false">Lista</button><button id="bcid" type="button" aria-pressed="false">Cidades</button></div></div>
-  <div class="chips" id="chips" role="group" aria-label="Combustível"></div>
+  <!-- Curvas de densidade dos postos autorizados, o mesmo desenho do cartaz -->
+  <svg class="curvas" viewBox="0 0 640 507" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M382 4l12-4 12-2 12 1 18 5 6 0 18-2 12 1 12 6 6 5 6 8 6 13 6 6 18 2 24 8 12 0 36-2 6 1 9 2 9 5 6 6 5 7 3 6 1 6 0 12-4 12-4 6-6 6-10 6-9 3-6 0-12-1-30-6-24-9-18-2-6-2-6-3-6-4-12-15-6-2-6 5-10 18-8 8-12 7-18 3-6 3-6 5-27 28-9 12 6 0 24-6 6-5 8-13 4-5 6-5 6-4 6-1 6 0 12 4 8 5 6 6 3 6 2 6 1 6-2 12-6 11-15 13-3 4-4 20-4 12-4 6-5 6-7 5-6 4-10 3-14 1-6-1-12-4-18-11-6 1-15 8-8 6-3 6-4 13-3 5-5 6-10 6-12 4-4 2-2 6-1 12 1 6 6 3 6-2 6-5 6-8 7-12 5-6 6-5 6-3 12-5 12-3 12 0 6 1 9 3 9 5 6 5 6 6 5 8 3 6 2 6 2 12-1 12-3 12-6 12-10 12-10 8-12 7-30 11-18 7-6 4-4 5-2 6 3 24-1 12-2 6-6 14-6 8-6 5-6 4-12 5-12 2-12 0-12-3-18-9-6-2-30-2-36-7-14-3-15-6-7-4-6-5-6-8-3-7-2-12 1-6 2-6 3-6 5-6 6-5 6-3 12-4 12-2 12-1 24 3 6 0 4-6-1-6-3-9-7-9-29-22-6-1-18 8-6 2-12 1-6-1-12-4-30-13-12-7-6-5-6-6-15-24-3-3-12-9-6-6-4-6-2-6-2-12 1-12 3-6 3-6 6-6 7-5 6-2 12-2 6 0 12 3 6 0 6-4 17-20 1-6-2-12 1-12 2-6 3-6 5-6 7-6 8-4 8-2 16-2 6-1 3-3 0-6-2-6-7-12-5-12-1-12 2-6 4-11 6-7 6-5 12-5 12-2 24 4 24 1 12 2 9 5 9 8 6 8 4 8 4 18 4 5 6-1 6-5 9-11 8-12 1-6 2-18 1-6 3-6 6-8 6-5 12-5 6-1 18-1 6-3 14-13 10-6zM256 255l-27 13-7 6-2 6 0 2 1 4 5 5 6 0 28-11 3-6 0-18-1-2-6 1zM391 4l9-2 12 0 10 2 14 4 6 1 18-2 12 1 6 3 6 4 6 7 3 6 7 18 2 2 18 0 6 1 18 7 6 2 42-4 12 1 6 1 6 3 7 5 4 6 3 6 2 6 1 6-1 6-4 11-6 8-6 4-6 3-12 2-6 0-12-2-24-6-18-8-6-2-18-1-6-2-6-4-6-6-8-15-4-3-6 1-6 3-5 5-7 17-6 8-6 4-6 3-18 4-6 3-6 5-15 16-27 28-18 14-6 6 1 6 5 3 6 1 6-5 10-11 8-6 12-5 18-4 4-3 7-12 5-6 8-6 6-2 6 0 6 1 6 3 6 4 5 6 2 6 1 6 0 6-2 6-4 6-6 6-8 6-5 6-2 18-3 12-3 6-4 6-7 7-12 6-6 1-12 1-12-3-6-3-18-13-6 0-28 16-3 6-5 17-6 8-6 4-6 2-18 3-2 2-1 6 2 12-1 18 2 3 6 2 6-2 12-7 6-7 12-18 6-6 6-5 12-6 9-2 9-1 9 1 9 3 7 3 11 8 6 8 4 8 3 6 2 12-1 12-3 12-7 12-10 11-9 7-9 5-48 17-6 3-6 5-3 6-1 6 3 24-1 12-2 6-6 12-4 6-6 6-10 6-12 4-6 1-12-1-12-3-18-10-6-2-24-1-42-7-18-5-12-6-7-6-5-6-3-6-2-6 0-6 1-6 2-6 4-6 4-4 6-4 8-4 10-3 18-1 12 1 18 3 6-1 3-5 0-6-2-12-3-6-4-6-36-29-6-1-18 10-6 2-12 1-12-3-30-11-10-5-8-5-7-7-5-6-12-22-17-14-7-10-3-8 0-6 2-12 2-6 5-6 6-5 6-3 12-2 6 0 12 3 6 0 6-4 22-25 2-6-2-12 1-12 2-6 5-8 6-5 11-5 13-2 18 1 4-5 0-6 0-6-3-6-11-18-2-6-1-6 1-10 3-8 4-6 6-6 11-5 12-2 24 4 24-1 12 4 11 6 7 8 6 10 2 6 2 18 2 3 6 2 6-2 6-5 18-22 4-6 1-6 1-15 3-9 3-6 5-6 7-5 6-2 6-1 18 0 6-3 12-12 6-5 6-4 9-4zM292 218l-6 3-6 5-12 14-4 4-8 6-11 6-19 9-6 5-4 4-2 6 0 6 3 6 3 3 6 4 6 0 12-6 6-2 18-4 2-1 1-6-1-12 0-6 2-6 2-5 6-7 18-9 3-3 2-6 0-6-5-3-6 1zM386 10l8-3 12-2 12 2 18 6 6 1 18-2 6 1 6 1 6 4 5 4 4 6 2 6 1 6 0 6-1 6-3 6-2 2-4 4-14 8-4 4-3 6-5 12-6 8-6 4-18 6-6 3-6 5-20 22-28 28-12 9-18 11-6 6 6 5 15 7 3 3 5 3 1 2 12-20 4-6 8-7 12-5 24-3 6-3 6-15 6-6 8-3 4 0 6 1 6 4 5 7 2 6-1 6-3 6-3 4-6 4-7 4-5 6 1 24-1 6-6 12-6 7-7 5-11 4-12 1-12-4-6-3-11-10-7-9-6-3-5 6-6 6-7 4-6 2-13 0-5-2-2-10-1-12 2-12-5-2-6 1-12 5-12 8-18 19-12 10-12 7-14 6-9 6-6 6-2 6 0 6 2 6 5 6 12 11 6 1 12-8 9-4 9 0 6 2 6 6 3 10 0 6-3 12 1 6 5 4 6 2 6 0 6-2 12-8 6-5 12-20 6-7 6-5 6-4 7-3 11-3 12 0 11 3 11 6 6 6 8 11 3 7 1 6 1 12-2 12-3 8-6 9-6 7-12 9-6 4-12 4-18 5-18 7-6 3-7 4-5 6-2 6 0 6 3 24-1 8-2 10-4 8-8 10-8 6-8 4-12 2-12 0-12-4-18-10-6-3-30-1-36-6-18-6-12-7-4-5-4-6-2-6-1-6 2-6 2-6 5-6 8-5 6-2 12-3 18-1 24 5 6 0 6-3 1-3 1-6 0-6-2-14-3-10-6-6-25-18-14-15-6-1-12 10-11 6-7 2-6 0-12-3-24-8-8-3-10-5-8-7-5-6-5-8-6-14-6-8-12-9-6-7-3-8-1-6 1-6 2-6 3-6 4-4 6-4 6-2 6-1 6 1 12 3 6 0 6-4 12-14 17-17 2-6-3-12 0-6 1-6 3-6 4-5 6-4 6-3 6-1 12 0 6 1 6 3 6 3 6 7 6 3 4-4-2-6-4-6-3-6-5-24-11-18-3-6-1-6 0-6 2-6 5-9 6-5 8-4 10-1 18 3 24-2 6 1 12 3 6 4 5 4 5 6 3 6 3 12 1 12 1 7 6 3 6 0 6-2 6-4 23-28 4-6 1-6 2-18 3-6 4-6 5-4 6-3 6-2 6 0 12 1 6-2 12-14 6-6 10-6zM508 58l6-2 6 0 6 1 18 9 6 0 42-7 12 1 9 4 9 8 4 10 1 6-1 6-4 10-6 6-6 4-6 2-6 1-12-1-24-7-7-3-17-10-18 0-6-1-6-3-5-4-3-6-2-6 0-6 3-6 7-6zM286 250l6-3 12-2 6 0 6 4 2 13 0 6-2 6-6 8-6 3-6 1-6 0-6-3-4-3-3-6-1-6 0-6 3-6 5-6zM399 10l7-1 12 2 24 9 6 1 12-2 6 1 6 2 6 6 3 6 2 6-1 6-3 6-5 6-14 8-5 4-4 6-4 12-5 7-6 4-12 5-6 4-6 5-20 23-30 30-16 11-24 13-42 24-6 5-16 19-7 6-10 6-21 9-13 9-5 6-3 6-1 6 1 6 17 18 9 12 3 6 4 12 5 6 7 1 18 0 24 6 6 0 6-2 18-13 6-8 6-11 6-9 6-6 6-4 6-3 12-4 12 0 6 2 8 3 10 7 6 8 4 9 2 6 1 12-2 12-5 10-6 8-6 6-12 8-12 5-24 6-18 6-6 3-6 5-5 9-1 6-1 6 3 24-1 12-2 6-5 9-6 6-6 5-6 3-12 3-12-1-12-4-18-12-6-3-24 0-36-5-12-3-10-4-8-6-6-7-2-5 0-6 2-7 3-5 9-6 6-2 12-3 12 0 30 7 6-1 2-1 4-6 1-12-1-24-2-12-6-6-16-8-12-9-6-7-6-10-6-7-6 1-18 18-6 4-6 1-6 1-12-2-24-7-12-5-8-6-6-6-4-6-12-28-12-9-6-7-2-4-1-6 1-6 3-6 5-5 6-3 6-1 6 0 12 4 6 0 6-5 10-14 8-8 6-5 15-11 3-6-5-12 0-6 1-6 4-5 6-5 6-2 6 0 6 1 9 5 9 12 6 3 6-1 6-4 5-4 3-6 1-6-10-12-3-6-4-18-2-6-9-12-3-6-2-6 0-6 2-6 5-6 5-4 6-2 6 0 18 2 24-3 8 1 10 4 6 4 4 4 4 6 2 6 2 12-1 12 0 6 7 3 12 0 6-1 6-4 4-4 14-18 11-12 4-6 2-6 1-12 2-6 4-7 6-4 6-2 6-1 12 2 6-2 18-22 6-5 6-3 11-4zM516 70l4-1 3 1 3 2 2 4-2 5-6 2-3-1-3-2-2-4 2-4 2-2zM575 70l17-3 6 0 6 1 6 2 6 6 3 6 1 6-1 6-3 6-6 6-6 3-6 1-6-1-13-3-15-6-8-6-4-6 0-6 6-6 17-6zM441 166l1-2 6-2 4 4-2 6-2 2-6-1-1-7zM392 184l8-2 6-1 12 2 6 2 6 5 4 6 2 6 2 12-1 12-3 6-4 6-6 6-6 3-6 2-6 1-6 0-12-4-10-8-5-6-2-6-2-6 0-6 3-12 4-6 6-6 10-6zM328 220l6-3 6 3-1 6-5 3-6-3 0-6zM293 262l5-2 4 2 2 6-6 4-6-3 0-4 1-3zM249 316l7-5 6 3 1 2 0 6-7 4-6-3-1-1 0-6zM394 16l12-2 12 2 14 6 10 7 6 2 12-1 6 2 2 2 3 6-2 6-3 3-12 6-6 7-6 14-6 10-6 5-12 9-6 5-26 31-28 28-12 8-30 14-36 22-7 6-15 18-8 7-12 8-24 10-15 11-6 6-9 12-6 12 0 1 12 3 6 2 6 4 7 8 5 8 3 10 0 6-2 6-1 2-6 2-6 0-12-4-7-6-5-6-3-6-1-6 0-6 2-12-4-1-12 7-6 4-18 19-6 4-6 3-12 1-24-5-12-4-7-4-7-6-5-6-5-10-6-26-13-12-2-6 2-6 1-1 6-3 6 1 6 3 6 0 6-3 6-6 15-21 9-8 12-8 12-5 14-3 16-8 18-8 6-3 12-11 9-12 2-6-11-7-6-6-2-5-4-18-2-6-9-12-1-3-1-3 1-6 5-6 7-2 12 0 6-1 18-4 12 0 6 2 6 3 6 6 5 8 1 6 0 12-6 18 6 3 6 0 18-1 6-1 6-2 5-5 13-18 17-18 4-6 7-18 4-6 4-3 6-1 12 2 6-1 6-6 8-15 4-6 6-6 12-6zM583 82l9-4 6-1 6 3 2 2 2 6-2 6-2 2-6 3-6-1-6-2-2-2-4-6 3-6zM392 190l8-2 6-1 6 1 6 2 6 5 5 7 2 6 1 6 0 6-1 6-4 6-3 4-6 5-6 2-6 1-6 0-6-2-8-4-5-6-4-6-1-6-1-6 1-6 6-10 6-6 4-2zM363 298l7-1 12 2 9 5 9 8 6 10 2 6 1 12-3 12-6 12-6 6-12 9-12 5-30 6-18 6-6 4-6 7-4 11-1 6-1 6 3 24-2 12-2 6-4 6-7 7-6 4-6 2-6 1-12 0-6-2-6-4-18-15-6-3-24 2-33-4-15-5-11-7-3-6 0-6 2-6 6-5 6-2 12-2 6 0 30 7 6 1 6-1 3-4 2-6 2-36 2-12 3-8 4-4 8-4 18-4 12 0 24 5 6-2 18-12 6-7 12-22 6-8 6-5 6-3 11-4zM392 22l8-2 12 0 8 2 10 6 6 6 4 6 2 6 0 6-1 6-5 12-6 10-23 20-22 30-27 28-12 9-12 6-18 6-30 19-14 10-16 20-11 10-11 6-20 8-6 3-19 13-7 6-14 18-11 12-21 19-6 5-6 4-6 2-12 0-18-2-12-5-6-4-6-6-5-7-4-12 0-12 2-12 3-6 10-13 12-18 6-8 6-6 6-4 12-6 24-4 6-3 30-17 6-4 12-13 12-10 6-5 24-13 12-4 6-1 24-2 6-1 6-4 18-26 18-18 12-14 6-4 6-2 12-2 6-3 3-5 7-18 4-6 5-6 9-6zM206 82l8-1 6 1 6 2 5 4 4 6 2 6 1 6-1 6-5 10-6 6-6 4-12 3-6 1-6 0-6-3-2-3-3-6-2-12 0-12 3-6 6-6 14-6zM396 196l4-1 6 0 6 1 6 4 6 8 1 6 0 6-2 6-5 6-6 3-6 2-6 0-6-3-4-2-5-6-2-6 0-6 1-6 4-6 8-6zM359 304l11-2 10 2 8 4 9 8 3 6 4 12-1 12-2 6-3 6-5 6-5 5-12 7-12 3-24 2-24 6-6 3-6 16-5 18 0 12 2 18-2 12-3 6-5 6-5 4-6 3-6 1-6 0-6-1-6-2-7-5-10-12-4-6-6-12-1-6-2-18-1-18 3-18 4-10 7-8 5-3 12-4 6 0 12 1 24 7 6-2 19-17 5-8 6-16 7-12 6-6 12-6zM164 442l2-1 6 0 5 1 7 6-6 3-6 1-6-2-3-2 1-6zM393 28l7-2 6-1 6 1 6 2 6 3 7 9 2 6 1 6-1 6-3 9-6 8-17 13-6 6-18 30-28 30-8 6-7 4-6 3-24 6-6 4-30 21-6 6-17 22-7 7-12 7-24 8-24 15-6 5-6 6-12 18-6 7-18 16-12 9-12 4-6 0-12 0-12-4-6-3-6-5-6-9-3-9-1-6 2-12 6-12 15-24 11-14 6-6 12-6 6-1 21-3 9-3 30-19 18-18 6-5 12-8 24-12 12-3 30-2 6-2 6-6 10-18 4-6 10-10 18-16 6-5 6-3 18-4 7-4 3-6 3-12 4-12 5-6 7-6zM202 94l6-3 6-1 6 2 6 5 2 3 0 6-1 6-5 6-2 2-6 2-6 1-6-2-4-3-2-6-1-6 2-6 5-6zM398 208l2-1 6-1 3 2 3 3 1 3 0 6-1 1-6 5-6-1-5-5-1-6 4-6zM359 310l11-2 6 1 6 2 6 4 6 7 2 6 2 6 0 6-1 6-2 6-4 6-6 6-9 5-12 3-12 0-7-2-5-3-4-3-1-6 2-18 3-12 4-6 5-6 10-6zM261 370l7 0 6 1 12 5 8 6 3 6 1 6-1 12-5 24 1 24 0 6-3 6-4 6-6 4-6 2-6 0-6-1-6-4-7-7-5-9-9-21-3-12-1-6 1-18 4-12 2-5 6-6 6-4 11-3zM399 34l7-1 6 1 6 3 3 3 3 5 2 7-2 8-2 4-5 6-11 6-12 3-6-3-2-6-2-12 1-6 2-6 3-6 4-3 5-3zM345 88l7-3 12-1 12 0 6 2 2 2 1 6 0 6-4 12-3 6-8 11-18 19-12 9-9 3-9 2-20-2-4-4 0-2 5-24 7-12 4-6 8-7 14-11 9-6zM247 154l9-1 12 0 27 7-2 6-4 6-4 6-17 15-6 7-12 19-7 7-11 8-24 7-6 3-24 14-6 5-4 5-11 18-9 11-12 11-12 8-12 5-6 1-12 0-12-5-9-7-4-6-2-6 0-6 2-12 5-12 14-23 6-8 5-5 8-6 11-4 24-2 6-1 16-11 14-7 6-5 16-18 8-6 24-12 15-6zM364 316l6-1 6 1 9 6 4 6 2 6 0 6-3 9-6 8-6 4-6 2-6 1-6-1-6-3-3-2-3-6-1-6 1-12 2-6 5-6 5-4 6-2zM252 382l4-2 6-2 6 0 6 2 6 2 6 6 3 6 1 6-1 6-5 24-2 24-2 7-6 5-7 0-5-3-3-3-15-25-4-11-2-12 1-12 5-10 8-8zM399 52l1-1 6-4 5 5-3 6-2 1-5-1-1-2-1-4zM345 100l7-3 6-1 6 1 4 3 2 6-1 6-3 6-14 18-6 6-6 5-6 3-6 1-6-1-5-2-4-6-1-6 1-6 3-6 4-6 7-6 18-12zM245 166l11-1 6 3 3 4-1 6-8 14-11 22-7 8-6 4-6 3-24 4-6 2-12 9-12 6-6 5-13 25-9 12-14 12-12 7-12 4-6 0-6 0-10-5-6-6-3-6-1-6 2-12 12-24 6-10 7-8 8-6 9-3 12-2 18 1 6-1 18-13 12-6 6-6 8-12 5-6 5-4 12-6 25-8zM363 328l7-1 4 1 2 1 3 5 1 6-2 6-2 2-6 3-6 0-7-5-1-6 1-6 6-6zM254 394l8-4 6 0 6 3 5 7 0 6-1 6-4 11-6 9-6 1-6-3-5-6-2-6-1-6 0-6 2-6 4-6zM222 184l10 0 6 3 2 3 1 6-1 6-2 6-6 7-6 4-4 1-10 0-4-1-5-5-2-6 1-6 3-6 5-6 4-3 8-3zM113 238l11-3 12 1 6 3 8 5 2 6 0 6 0 6-4 10-4 8-8 10-6 5-6 4-12 6-6 1-6 0-6-1-6-4-2-3-2-6-1-6 2-6 7-18 8-12 6-7 7-5z"/></svg>
+  <div class="topo"><h1>Postos do Vale</h1><p id="data"></p></div>
   <div class="filtros"><select id="cid" aria-label="Cidade"></select><input id="busca" type="search" autocomplete="off" placeholder="Posto, bairro, rua" aria-label="Buscar posto, bairro, rua ou bandeira"></div>
   <p id="velho" class="aviso" hidden></p>
+  <p id="tcap"></p>
+  <div class="chips" id="chips" role="group" aria-label="Combustível"></div>
 </header>
+<div class="modo" role="group" aria-label="Modo de exibição"><button id="bmapa" type="button" aria-pressed="true">Mapa</button><button id="blista" type="button" aria-pressed="false">Lista</button><button id="bcid" type="button" aria-pressed="false">Cidades</button></div>
 <main>
   <section id="vmapa" aria-label="Mapa dos postos">
     <div id="mapa"></div>
@@ -108,9 +279,10 @@ footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var
     <article id="ficha" aria-live="polite" hidden></article>
   </section>
   <section id="painel" aria-label="Lista dos postos" hidden>
-    <div class="res"><div>Menor<b id="tmin"></b></div><div>Média<b id="tmed"></b></div><div>Maior<b id="tmax"></b></div></div>
-    <label class="chk"><input id="rec" type="checkbox"> Só preços dos últimos 7 dias da pesquisa</label>
-    <p id="resumo" role="status"></p>
+    <div id="regua" class="regua" aria-hidden="true"><div id="tracos"></div></div>
+    <div id="res" class="res"><div>Menor<b id="tmin" class="cifra"></b></div><div>Média<b id="tmed" class="cifra"></b></div><div>Maior<b id="tmax" class="cifra"></b></div></div>
+    <p id="rleg"></p>
+    <div class="linha1"><p id="resumo" role="status"></p><label class="chk"><input id="rec" type="checkbox"> Só preços dos últimos 7 dias da pesquisa</label></div>
     <ol id="lista"></ol>
     <details id="dreg"><summary id="sreg"></summary><ol id="regs"></ol></details>
     <footer>
@@ -123,14 +295,18 @@ footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var
     </footer>
   </section>
   <section id="vcid" aria-label="Variação do preço e comparação entre cidades" hidden>
+    <div class="cesq">
     <h2 id="ctit"></h2>
-    <div class="agora"><b id="cmed"></b><span id="cvar"></span></div>
+    <div class="agora"><b id="cmed" class="cifra placa"></b><span id="cvar"></span></div>
     <p id="cinfo"></p>
     <div id="graf"></div>
     <details id="dtab"><summary>Ver os valores de cada semana</summary><table><thead><tr><th>Semana</th><th>Média</th><th>Pesquisados</th></tr></thead><tbody id="tsem"></tbody></table></details>
+    </div>
+    <div class="cdir">
     <h3>Comparação entre cidades</h3>
     <p id="ccomp"></p>
     <div id="comp"></div>
+    </div>
     <footer><p>Médias calculadas por este site com os dados abertos da ANP; podem diferir em 1 centavo das publicadas por ela. A variação compara só os postos ou revendas pesquisados na semana e na pesquisa anterior. A ANP não pesquisa todas as cidades nem todos os postos.</p></footer>
   </section>
 </main>
@@ -148,18 +324,19 @@ for(const p of D.postos)p.bandeira=MARCA[p.bandeira]||p.bandeira;
 const NOMES=[['GASOLINA','Gasolina'],['ETANOL','Etanol'],['DIESEL S10','Diesel S10'],['GASOLINA ADITIVADA','Gasolina aditivada'],['DIESEL','Diesel S500'],['GNV','GNV'],['GLP','Botijão 13 kg']].filter(([v])=>D.postos.some(p=>p.precos[v]));
 const VAZIO='Nada encontrado com esses filtros. Tente outra cidade ou combustível.';
 const rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const cifra=v=>{const [r,n]=rs(v).split(/\s/);return [el('small',r+'\u00a0'),n]};
 const br=d=>d.split('-').reverse().join('/');
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const dias=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5;
 const un=p=>p==='GNV'?'por m³':p==='GLP'?'por botijão':'por litro';
-const gas=()=>prod==='GLP';
+const gas=(v=prod)=>v==='GLP';
 const nomeProd=()=>NOMES.find(n=>n[0]===prod)[1];
 const quem=n=>n+(gas()?(n===1?' revenda':' revendas'):(n===1?' posto':' postos'));
 const soGas=p=>!p.aut&&Object.keys(p.precos).every(k=>k==='GLP');
 const marca=p=>gas()&&p.gas?'Marca: '+(p.gas==='Branca'?'sem marca':p.gas):'Bandeira: '+p.bandeira;
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const endereco=p=>p.rua+', '+p.bairro+', '+p.cidade+' - SP';
-const local=p=>[p.rua,p.bairro,p.cidade].filter(Boolean).join(' · ');
+const local=p=>[p.rua,p.bairro,p.cidade].filter(Boolean).join(', ');
 const fora=(href,txt)=>{const a=el('a',txt,'ir');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
 const teste=location.hostname==='localhost';
 const linkFoto=p=>{
@@ -173,7 +350,7 @@ try{if(location.hash==='#dono')localStorage.setItem('dono','1');dono=!!localStor
 const linkDono=p=>dono?fora('admin.html?posto='+p.id,'Atualizar preço'):'';
 let prod=NOMES[0][0],sel=null,eu=null;
 
-for(const [v,t] of NOMES){const b=el('button',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prod=v;mostrar()};$('chips').append(b)}
+for(const [v,t] of NOMES){const b=el('button');b.append(el('span',t),' ',el('b',null,'cifra'));b.type='button';b.dataset.v=v;b.onclick=()=>{prod=v;mostrar()};$('chips').append(b)}
 $('cid').add(new Option('Todas as cidades',''));
 for(const c of [...new Set(D.postos.map(p=>p.cidade))].sort((a,b)=>a.localeCompare(b,'pt-BR')))$('cid').add(new Option(c,c));
 $('data').textContent='Preços coletados até '+br(D.ultima);
@@ -183,70 +360,89 @@ $('sem').textContent='Cidades da região sem preços nesta pesquisa: '+D.semDado
 
 // Se a biblioteca do mapa não carregar, a lista continua funcionando.
 const mapa=typeof L==='undefined'?null:L.map('mapa',{zoomControl:false});
-const camada=mapa&&L.layerGroup().addTo(mapa);
+const semCamada=mapa&&L.layerGroup().addTo(mapa),camada=mapa&&L.layerGroup().addTo(mapa);
 if(mapa){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
   L.control.zoom({position:'topleft',zoomInTitle:'Aproximar',zoomOutTitle:'Afastar'}).addTo(mapa);
-  mapa.attributionControl.setPrefix('Preços: ANP');
+  mapa.attributionControl.setPrefix('Preços: ANP').setPosition('bottomleft');
   mapa.on('click',fechar);
+  new ResizeObserver(()=>mapa.invalidateSize({pan:false})).observe($('mapa'));
 }
-const COR={b:'#0b7a4b',m:'#b27f00',c:'#c4321f',r:'#5d6470'};
+const COR={b:'#0b7a4b',m:'#b27f00',c:'#c4321f',r:'#5d6470'};  // barato, médio, caro, sem preço
 const BOMBA='M8 18V8a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v10M7 18h9M9.5 9.5h4V12h-4zM15 12h1.500v3.500a1.200 1.200 0 0 0 2.400 0V10l-2-2',BOTIJAO='M9 11.500a4 3 0 0 1 8 0V17a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 9 17zM11 8.500V6h4v2.500M9 14h8';
-const icone=(cor,on,w=26,h=32)=>L.divIcon({className:'pino'+(on?' sel':''),iconSize:[w,h],iconAnchor:[w/2,h],html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31C9 25 2 19.5 2 12.5a11 11 0 0 1 22 0C24 19.5 17 25 13 31z" fill="'+cor+'" stroke="#fff" stroke-width="1.5"/><path d="'+(gas()?BOTIJAO:BOMBA)+'" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
+const icone=(k,on,w=26,h=32)=>L.divIcon({className:'pino'+(on?' sel':''),iconSize:[w,h],iconAnchor:[w/2,h],html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31C9 25 2 19.5 2 12.5a11 11 0 0 1 22 0C24 19.5 17 25 13 31z" fill="'+COR[k]+'" stroke="#fff" stroke-width="1.5"/><path d="'+(gas()?BOTIJAO:BOMBA)+'" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
 
-function daBusca(){
+function daBusca(v=prod){
   const cid=$('cid').value,q=norm($('busca').value).split(/\s+/).filter(Boolean);
   return D.postos.filter(p=>{
     if(cid&&p.cidade!==cid)return false;
-    const t=norm([p.nome,p.cidade,p.bairro,gas()&&p.gas||p.bandeira,p.rua].join(' '));
+    const t=norm([p.nome,p.cidade,p.bairro,gas(v)&&p.gas||p.bandeira,p.rua].join(' '));
     return q.every(w=>t.includes(w));
   });
 }
 const semPreco=()=>gas()?[]:daBusca().filter(p=>!p.precos[prod]&&!soGas(p)).sort((a,b)=>a.cidade.localeCompare(b.cidade,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
 const visivel=p=>daBusca().includes(p)&&(p.precos[prod]?filtrados().includes(p):$('reg').checked&&semPreco().includes(p));
-function filtrados(){
-  return daBusca().filter(p=>p.precos[prod]&&(!$('rec').checked||dias(D.ultima,p.precos[prod][1])<7))
-    .sort((a,b)=>a.precos[prod][0]-b.precos[prod][0]||b.precos[prod][1].localeCompare(a.precos[prod][1]));
+function filtrados(v=prod){
+  return daBusca(v).filter(p=>p.precos[v]&&(!$('rec').checked||dias(D.ultima,p.precos[v][1])<7))
+    .sort((a,b)=>a.precos[v][0]-b.precos[v][0]||b.precos[v][1].localeCompare(a.precos[v][1]));
+}
+// Menor preço de cada combustível com os filtros atuais. O número "vira" só quando muda.
+function totem(){
+  const cid=$('cid').value,busca=$('busca').value.trim();
+  $('tcap').textContent='Menor preço '+(busca?'na busca':cid?'em '+cid:'na região');
+  for(const b of $('chips').children){
+    const r=filtrados(b.dataset.v),t=r.length?rs(r[0].precos[b.dataset.v][0]).slice(3):'',velho=b.lastChild;
+    if(velho.dataset.t===t)continue;
+    const n=el('b',null,'cifra'+(t?'':' nada')+(velho.dataset.t==null?'':' troca'));n.dataset.t=t;
+    n.append(...t?[el('small','desde '),t]:['sem preço']);velho.replaceWith(n);
+  }
 }
 function enquadrar(){
   const r=filtrados(),perto=$('cid').value||$('busca').value.trim()||!r.length;
   const pts=[...r,...(perto&&$('reg').checked?semPreco():[])].filter(p=>p.pos).map(p=>p.pos.slice(0,2));
-  if(mapa&&pts.length)mapa.fitBounds(pts,{padding:[34,34],maxZoom:15,animate:false});
+  if(mapa&&pts.length)mapa.fitBounds(pts,{paddingTopLeft:[40,100],paddingBottomRight:[40,r.length?40:190],maxZoom:15,animate:false});
 }
 function avisar(t){$('msg').textContent=t;$('msg').hidden=!t}
 function fechar(){sel=null;$('ficha').hidden=true;$('perto').hidden=false;pinos()}
+let visto='';
+const largo=matchMedia('(min-width:900px)');
 function abrir(p){
   sel=p;$('perto').hidden=true;
   const x=el('button','×');x.id='fechar';x.type='button';x.setAttribute('aria-label','Fechar');x.onclick=fechar;
   const tem=p.precos[prod],comb=nomeProd(),pr=el('p',null,'preco'),dl=el('dl');
-  if(tem)pr.append(el('b',rs(tem[0])),el('span',gas()?comb:comb+', '+un(prod)));
+  if(tem){const b=el('b',null,'cifra placa'+(visto===p.id+prod?'':' troca'));b.append(...cifra(tem[0]));pr.append(b,el('span',gas()?comb:comb+', '+un(prod)))}
   else pr.append(el('span','Sem preço de '+comb+' na pesquisa atual da ANP.'));
-  for(const [v,t] of NOMES)if(v!==prod&&p.precos[v]){const d=el('div');d.append(el('dt',t),el('dd',rs(p.precos[v][0])));dl.append(d)}
+  for(const [v,t] of NOMES)if(v!==prod&&p.precos[v]){const d=el('div');const dd=el('dd',null,'cifra');dd.append(...cifra(p.precos[v][0]));d.append(el('dt',t),dd);dl.append(d)}
+  visto=p.id+prod;
   const f=$('ficha');
-  f.replaceChildren(x,el('h2',p.nome),pr,el('p',(tem?(tem[2]?'Informado por foto em ':'Coletado pela ANP em ')+br(tem[1])+' · ':'')+marca(p)),el('p',local(p)));
-  if(p.aut)f.append(el('p','Autorização ANP: '+p.aut));
+  const ac=el('div',null,'acoes');ac.append(fora('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(endereco(p)),'Como chegar'),linkFoto(p),linkDono(p));
+  f.replaceChildren(x,el('h2',p.nome),pr);
   if(dl.children.length)f.append(dl);
+  f.append(ac,el('p',local(p)),el('p',(tem?(tem[2]?'Informado por foto em ':'Coletado pela ANP em ')+br(tem[1])+'. ':'')+marca(p)+'.'));
+  if(p.aut)f.append(el('p','Autorização ANP: '+p.aut));
   if(p.pos&&p.pos[2])f.append(el('p','Posição aproximada no mapa. Confira o endereço.'));
-  const ac=el('div',null,'acoes');ac.append(fora('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(endereco(p)),'Como chegar'),linkFoto(p),linkDono(p));f.append(ac);
   if(WHATS||teste)f.append(el('p','A foto vai pelo WhatsApp. Fotografe só a placa de preços, com o carro parado.'));
   f.hidden=false;f.scrollTop=0;pinos();
-  if(p.pos&&mapa)mapa.panInside(p.pos.slice(0,2),{paddingTopLeft:[30,60],paddingBottomRight:[30,f.offsetHeight+45]});
+  if(p.pos&&mapa)mapa.panInside(p.pos.slice(0,2),f.offsetLeft>90?{paddingTopLeft:[60,Math.min(130,mapa.getSize().y*.45)],paddingBottomRight:[mapa.getSize().x-f.offsetLeft+50,30]}:{paddingTopLeft:[45,112],paddingBottomRight:[45,f.offsetHeight+30]});
+}
+function faixas(r){
+  const v=r.map(p=>p.precos[prod][0]),t1=v[Math.floor((v.length-1)/3)],t2=v[Math.floor((v.length-1)*2/3)];
+  return {t1,t2,varia:v.length>2&&t1<t2};
 }
 function pinos(){
   if(!mapa)return;
-  const r=filtrados(),s=semPreco(),v=r.map(p=>p.precos[prod][0]);
-  const t1=v[Math.floor((v.length-1)/3)],t2=v[Math.floor((v.length-1)*2/3)],varia=v.length>2&&t1<t2;
-  camada.clearLayers();
+  const r=filtrados(),s=semPreco(),{t1,t2,varia}=faixas(r);
+  semCamada.clearLayers();camada.clearLayers();
   if($('reg').checked)for(const p of s)if(p.pos){
     const txt=p.nome+', sem preço';
-    L.marker(p.pos.slice(0,2),{icon:icone(COR.r,p===sel,18,22),title:txt,alt:txt,zIndexOffset:-2000,riseOnHover:true}).on('click',()=>abrir(p)).addTo(camada);
+    L.marker(p.pos.slice(0,2),{icon:icone('r',p===sel,18,22),title:txt,alt:txt,zIndexOffset:-2000,riseOnHover:true}).on('click',()=>abrir(p)).addTo(semCamada);
   }
   for(const p of r)if(p.pos){
     const x=p.precos[prod][0],k=!varia||(x>t1&&x<=t2)?'m':x<=t1?'b':'c',txt=p.nome+', '+rs(x);
-    L.marker(p.pos.slice(0,2),{icon:icone(COR[k],p===sel),title:txt,alt:txt,riseOnHover:true}).on('click',()=>abrir(p)).addTo(camada);
+    L.marker(p.pos.slice(0,2),{icon:icone(k,p===sel),title:txt,alt:txt,riseOnHover:true}).on('click',()=>abrir(p)).addTo(camada);
   }
   $('leg').hidden=!varia;$('lreg').hidden=gas();$('leg').parentNode.hidden=gas()&&!varia;
-  if(varia)$('leg').replaceChildren(...[['b','até '+rs(t1)],['m','até '+rs(t2)],['c','acima de '+rs(t2)]].map(([k,t])=>{const d=el('div'),i=el('i');i.style.background=COR[k];d.append(i,t);return d}));
+  if(varia)$('leg').replaceChildren(...[['b','Barato','até '+rs(t1)],['m','Médio','até '+rs(t2)],['c','Caro','acima de '+rs(t2)]].map(([k,n,t])=>{const d=el('div',null,k),b=el('b',n);d.append(b,t);return d}));
   $('treg').textContent='sem preço ('+s.length+')';
   const todos=[...r,...s];
   avisar(!todos.length?VAZIO:!todos.some(p=>p.pos)?'Estes postos estão só na lista, sem posição no mapa.':!r.length?'Sem preço pesquisado aqui para este combustível. Em cinza, os postos registrados na ANP.':'');
@@ -263,18 +459,23 @@ function lista(){
   $('dreg').open=!!s.length&&(!!$('busca').value.trim()||!filtrados().length);
   $('regs').replaceChildren(...s.map(p=>{const li=el('li'),m=el('div');m.append(el('h3',p.nome),el('p',local(p)),el('p','Bandeira: '+p.bandeira),verMapa(p));li.append(m);return li}));
   const r=filtrados(),v=r.map(p=>p.precos[prod][0]),sem=r.filter(p=>!p.pos).length;
-  $('tmin').textContent=v.length?rs(v[0]):'–';
-  $('tmed').textContent=v.length?rs(v.reduce((a,b)=>a+b,0)/v.length):'–';
-  $('tmax').textContent=v.length?rs(v[v.length-1]):'–';
+  const lo=v[0],hi=v[v.length-1],med=v.reduce((a,b)=>a+b,0)/v.length,em=x=>(x-lo)/(hi-lo)*100+'%';
+  for(const [id,x] of [['tmin',lo],['tmed',med],['tmax',hi]])$(id).replaceChildren(...v.length?cifra(x):[]);
+  // Régua: um traço por posto, na posição do preço entre o menor e o maior; em branco, a média.
+  const regua=v.length>2&&hi>lo;$('res').hidden=!v.length;$('regua').hidden=$('rleg').hidden=!regua;
+  $('rleg').textContent='Cada traço é '+(gas()?'uma revenda':'um posto')+'. Em branco, a média.';
+  $('tracos').replaceChildren(...regua?[...v.map(x=>{const i=el('i');i.style.left=em(x);return i}),Object.assign(el('i',null,'med'),{style:'left:'+em(med)})]:[]);
+  $('lista').className=gas()?'gas':'';
   $('resumo').textContent=r.length?quem(r.length)+', do mais barato ao mais caro'+(sem?' ('+sem+' sem posição no mapa)':''):VAZIO;
   $('lista').replaceChildren(...r.map(p=>{
-    const [preco,data,foto]=p.precos[prod],li=el('li'),m=el('div'),val=el('div',null,'val'+(preco===v[0]?' min':''));
-    m.append(el('h3',p.nome),el('p',local(p)),el('p',marca(p)));
+    const [preco,data,foto]=p.precos[prod],li=el('li'),m=el('div'),val=el('div',null,'val'),b=el('b',null,'cifra'+(preco===lo?' placa':''));
+    b.append(...cifra(preco));
+    const h=el('h3',p.nome);h.prepend(el('span',v.indexOf(preco)+1+'º ','pos'));
+    m.append(h,el('p',local(p)),el('p',marca(p)));
     const g=p.precos.GASOLINA,e=p.precos.ETANOL;
-    if((prod==='GASOLINA'||prod==='ETANOL')&&g&&e&&g[1]===e[1]){const pc=Math.round(e[0]/g[0]*100);m.append(el('p','Etanol custa '+pc+'% da gasolina: '+(pc<=70?'etanol':'gasolina')+' tende a compensar'))}
-    m.append(verMapa(p));
-    val.append(el('b',rs(preco)),el('span',un(prod)),el('br'),el('span',(foto?'por foto, ':'em ')+br(data)));
-    li.append(el('span',v.indexOf(preco)+1+'º','pos'),m,val);return li;
+    if((prod==='GASOLINA'||prod==='ETANOL')&&g&&e&&g[1]===e[1]){const pc=Math.round(e[0]/g[0]*100);m.append(el('p','Etanol custa '+pc+'% da gasolina: '+(pc<=70?'etanol':'gasolina')+' tende a compensar','dica'))}
+    val.append(b,un(prod),el('br'),(foto?'por foto, ':'em ')+br(data));
+    li.append(val,m,verMapa(p));return li;
   }));
 }
 // Variação semanal e comparação entre cidades
@@ -306,7 +507,7 @@ function cidades(){
   $('ctit').textContent=nomeProd()+' em '+(cid||'toda a região');
   $('graf').hidden=pontos.length<2;$('dtab').hidden=!pontos.length;$('cmed').hidden=!u;
   if(u){
-    $('cmed').textContent=rs(u.v[0]);
+    $('cmed').replaceChildren(...cifra(u.v[0]));
     const v=variacao(u.v);
     $('cvar').textContent=v==='sem comparação'?'Sem comparação com a pesquisa anterior':v==='estável'?'Estável desde a pesquisa anterior':v[0]+' '+v.slice(2)[0].toUpperCase()+v.slice(3)+' desde a pesquisa anterior';
     $('cinfo').textContent='Média '+un(prod)+', semana de '+dm(u.d)+' a '+dm(fimSem(u.d))+', em '+quem(u.v[1])+'.'+(v==='sem comparação'?'':' Variação calculada em '+quem(u.v[3])+' com preço nas duas pesquisas.');
@@ -317,28 +518,28 @@ function cidades(){
   const lo=l.length?l[0].v[0]:0,hi=l.length?l[l.length-1].v[0]:0;
   $('ccomp').textContent=l.length>1?'Da mais barata à mais cara: '+rs(hi-lo)+' de diferença entre '+l[0].c+' e '+l[l.length-1].c+'. Toque numa cidade para ver a variação.':l.length?'Só uma cidade foi pesquisada.':'Nenhuma cidade pesquisada nas últimas semanas.';
   $('comp').replaceChildren(...l.map(x=>{
-    const b=el('button'),i=el('i'),v=el('span',rs(x.v[0]));b.type='button';
+    const b=el('button'),i=el('i'),v=el('span'),n=el('b',null,'cifra');n.append(...cifra(x.v[0]));v.append(n);b.type='button';
     i.style.setProperty('--x',(hi>lo?4+92*(x.v[0]-lo)/(hi-lo):50)+'%');
-    v.append(el('small',variacao(x.v)+(x.d===ult?'':' ('+dm(x.d)+')')));
+    v.append(el('small',variacao(x.v)+(x.d===ult?'':' ('+dm(x.d)+')'),'var'));
     b.setAttribute('aria-current',x.c===cid);b.append(el('span',x.c),i,v);
     b.onclick=()=>{$('cid').value=x.c;$('cid').onchange();$('vcid').scrollTop=0};return b;
   }));
 }
 function grafico(){
-  const g=$('graf'),W=g.clientWidth,H=190,n=pontos.length;
+  const g=$('graf'),W=g.clientWidth,H=largo.matches?260:210,n=pontos.length;
   if(n<2||!W)return;
   const NS='http://www.w3.org/2000/svg',s=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
   const vs=pontos.map(p=>p.v[0]),passo=prod==='GLP'?2:.05;
   let lo=Math.floor((Math.min(...vs)-passo/2)/passo)*passo,hi=Math.ceil((Math.max(...vs)+passo/2)/passo)*passo;
   if(Math.round((hi-lo)/passo)%2)hi+=passo;  // a linha do meio cai num valor exato
-  const t0=Date.parse(pontos[0].d),t1=Date.parse(pontos[n-1].d),E=64,R=30,T=26,B=28;
+  const t0=Date.parse(pontos[0].d),t1=Date.parse(pontos[n-1].d),E=66,R=30,T=26,B=28;
   const x=p=>E+(W-E-R)*(Date.parse(p.d)-t0)/(t1-t0),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
   const svg=s('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Média semanal: de '+rs(vs[0])+' em '+dm(pontos[0].d)+' para '+rs(vs[n-1])+' em '+dm(pontos[n-1].d)});
   for(const v of [lo,(lo+hi)/2,hi])svg.append(s('line',{x1:E,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),s('text',{x:E-8,y:y(v)+4,'text-anchor':'end'},rs(v)));
-  svg.append(s('polyline',{points:pontos.map(p=>x(p)+','+y(p.v[0])).join(' '),fill:'none',stroke:'var(--ok)','stroke-width':2,'stroke-linejoin':'round'}));
+  svg.append(s('polyline',{points:pontos.map(p=>x(p)+','+y(p.v[0])).join(' '),fill:'none',stroke:'var(--ink)','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'}));
   svg.append(s('text',{x:E,y:H-6},dm(pontos[0].d)),s('text',{x:W-R,y:H-6,'text-anchor':'middle'},dm(pontos[n-1].d)));
-  const guia=s('line',{y1:T,y2:H-B,stroke:'var(--mute)',visibility:'hidden'}),bola=s('circle',{r:5,fill:'var(--ok)',stroke:'var(--bg)','stroke-width':2});
-  const fim=s('text',{class:'f',x:x(pontos[n-1])+(R-4),y:y(vs[n-1])+(vs[n-2]>vs[n-1]?21:-11),'text-anchor':'end'},rs(vs[n-1]));
+  const guia=s('line',{y1:T,y2:H-B,stroke:'var(--mute)',visibility:'hidden'}),bola=s('circle',{r:8,fill:'var(--amar)',stroke:'var(--ink)','stroke-width':3});
+  const fim=s('text',{class:'f',x:x(pontos[n-1])+(R-4),y:y(vs[n-1])+(vs[n-2]>vs[n-1]?31:-18),'text-anchor':'end'},rs(vs[n-1]));
   svg.append(guia,bola,fim);
   const dica=el('div');dica.id='dica';dica.hidden=true;
   const em=p=>{bola.setAttribute('cx',x(p));bola.setAttribute('cy',y(p.v[0]))};em(pontos[n-1]);
@@ -355,7 +556,7 @@ addEventListener('resize',()=>{if(!$('vcid').hidden)grafico()});
 function mostrar(){
   for(const b of $('chips').children){const on=b.dataset.v===prod;b.setAttribute('aria-pressed',on);if(on)$('chips').scrollLeft=b.offsetLeft-$('chips').offsetLeft-60}
   if(sel&&visivel(sel))abrir(sel);else fechar();
-  lista();cidades();
+  totem();lista();cidades();
 }
 let reenquadrar=false;
 function modo(m){  // true = mapa, false = lista, 'cid' = cidades
