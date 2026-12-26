@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Postos do Vale</title>
+<meta name="description" content="Compare preços de combustível em postos do Vale do Paraíba e Litoral Norte com dados públicos da ANP.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14150f);--ink:light-dark(#17180f,#f5f4ea);--mute:light-dark(#5b5c50,#b5b5a6);--line:light-dark(#dcdcd0,#383a2e);--amar:#ffd21f;--preto:#17180f;--ok:light-dark(#00664f,#62d9b5)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.in{max-width:1080px;margin:auto}
+header{background:var(--amar);color:var(--preto)}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:32px;align-items:center}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}
+header p{margin:0;max-width:44ch}
+.totem{background:var(--preto);color:#fff;border-radius:14px;padding:20px}
+.totem h2{font-size:16px;font-weight:600;margin:0 0 8px}
+.totem div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #45463b;padding:8px 0}
+.totem b{font-size:30px;line-height:1.1;color:var(--amar);font-variant-numeric:tabular-nums}
+form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+label{font-weight:600;font-size:14px}
+select,input[type=search]{display:block;width:100%;min-height:46px;margin-top:4px;padding:0 12px;font:16px "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px}
+.chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400;font-size:16px}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--ok)}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.aviso{background:var(--amar);color:var(--preto);padding:12px 16px;border-radius:8px;margin:0 0 20px;font-weight:600}
+#resumo{margin:12px 0;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.pos{font-size:22px;font-weight:700;color:var(--mute)}
+li h3{margin:0;font-size:18px;line-height:1.25}
+li p{margin:2px 0;color:var(--mute);font-size:15px}
+li a{display:inline-flex;align-items:center;min-height:44px;color:var(--ok);font-weight:600}
+.val{text-align:right}
+.val b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.val span{font-size:14px;color:var(--mute)}
+.min b{background:var(--amar);color:var(--preto);padding:2px 8px;border-radius:6px}
+footer{border-top:1px solid var(--line);font-size:15px}
+footer p{max-width:75ch}footer a{color:var(--ok)}
+@media(max-width:700px){header .in{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}li{grid-template-columns:28px minmax(0,1fr) auto}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <div><h1>Postos do Vale</h1><p>Compare o preço do combustível no Vale do Paraíba e Litoral Norte. <span id="data"></span></p></div>
+  <section class="totem" aria-live="polite"><h2 id="tt"></h2><div><span>Menor preço</span><b id="tmin"></b></div><div><span>Média</span><b id="tmed"></b></div><div><span>Maior preço</span><b id="tmax"></b></div></section>
+</div></header>
+<main class="band"><div class="in">
+  <p id="velho" class="aviso" hidden></p>
+  <form id="f">
+    <label>Combustível<select id="prod"></select></label>
+    <label>Cidade<select id="cid"></select></label>
+    <label>Posto, cidade, bairro ou bandeira<input id="busca" type="search" autocomplete="off"></label>
+    <label class="chk"><input id="rec" type="checkbox"> Só preços dos últimos 7 dias da pesquisa</label>
+  </form>
+  <p id="resumo" role="status"></p>
+  <ol id="lista"></ol>
+</div></main>
+<footer class="band"><div class="in">
+  <p>Os preços são os da data de coleta de cada posto e podem ter mudado. Confirme na bomba antes de abastecer.</p>
+  <p id="sem"></p>
+  <p>Fonte: <a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis">pesquisa semanal de preços da ANP</a>. Site independente, sem vínculo com a ANP ou com o governo.</p>
+</div></footer>
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('dados').textContent);
+const $=id=>document.getElementById(id);
+const NOMES=[['GASOLINA','Gasolina comum'],['GASOLINA ADITIVADA','Gasolina aditivada'],['ETANOL','Etanol'],['DIESEL S10','Diesel S10'],['DIESEL','Diesel S500'],['GNV','GNV']];
+const rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const br=d=>d.split('-').reverse().join('/');
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const dias=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5;
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+for(const [v,t] of NOMES)if(D.postos.some(p=>p.precos[v]))$('prod').add(new Option(t,v));
+$('cid').add(new Option('Todas as cidades',''));
+for(const c of [...new Set(D.postos.map(p=>p.cidade))].sort((a,b)=>a.localeCompare(b,'pt-BR')))$('cid').add(new Option(c,c));
+$('data').textContent='Coleta mais recente: '+br(D.ultima)+'.';
+const idade=Math.floor((Date.now()-Date.parse(D.ultima))/864e5);
+if(idade>21){$('velho').hidden=false;$('velho').textContent='Atenção: a última coleta tem '+idade+' dias. Os preços podem estar bem diferentes.'}
+$('sem').textContent='Cidades da região sem postos nesta pesquisa: '+D.semDados.join(', ')+'.';
+function mostrar(){
+  const prod=$('prod').value,cid=$('cid').value,q=norm($('busca').value.trim());
+  const r=D.postos.filter(p=>p.precos[prod]&&(!cid||p.cidade===cid)&&(!$('rec').checked||dias(D.ultima,p.precos[prod][1])<7)&&(!q||norm([p.nome,p.cidade,p.bairro,p.bandeira,p.rua].join(' ')).includes(q)))
+    .sort((a,b)=>a.precos[prod][0]-b.precos[prod][0]||b.precos[prod][1].localeCompare(a.precos[prod][1]));
+  const v=r.map(p=>p.precos[prod][0]),un=prod==='GNV'?'por m³':'por litro';
+  $('tt').textContent=$('prod').selectedOptions[0].text+' · '+(cid||'região');
+  $('tmin').textContent=v.length?rs(v[0]):'–';
+  $('tmed').textContent=v.length?rs(v.reduce((a,b)=>a+b,0)/v.length):'–';
+  $('tmax').textContent=v.length?rs(v[v.length-1]):'–';
+  $('resumo').textContent=r.length?r.length+(r.length===1?' posto':' postos')+', do mais barato ao mais caro':'Nenhum posto com esses filtros. Tente outra cidade ou combustível.';
+  $('lista').replaceChildren(...r.map(p=>{
+    const [preco,data]=p.precos[prod],li=el('li'),m=el('div'),val=el('div',null,'val'+(preco===v[0]?' min':''));
+    m.append(el('h3',p.nome),el('p',p.rua+' · '+p.bairro+' · '+p.cidade),el('p','Bandeira: '+p.bandeira));
+    const g=p.precos.GASOLINA,e=p.precos.ETANOL;
+    if((prod==='GASOLINA'||prod==='ETANOL')&&g&&e&&g[1]===e[1])m.append(el('p','Etanol custa '+Math.round(e[0]/g[0]*100)+'% da gasolina: '+(Math.round(e[0]/g[0]*100)<=70?'etanol tende a compensar':'gasolina tende a compensar')));
+    const a=el('a','Ver no mapa');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.rua+', '+p.bairro+', '+p.cidade+' - SP');a.target='_blank';a.rel='noopener noreferrer';m.append(a);
+    val.append(el('b',rs(preco)),el('span',un),el('br'),el('span','em '+br(data)));
+    li.append(el('span',r.findIndex(x=>x.precos[prod][0]===preco)+1+'º','pos'),m,val);return li;
+  }));
+}
+$('f').addEventListener('input',mostrar);
+$('f').addEventListener('submit',e=>e.preventDefault());
+mostrar();
+}
+</script>
+</body>
+</html>
