@@ -87,6 +87,7 @@ def nome_posto(texto):
 
 
 def montar(linhas):
+    posicoes = json.loads((AQUI / "posicoes.json").read_text(encoding="utf-8"))
     postos = {}
     for r in linhas:
         cidade = r["Municipio"].strip()
@@ -101,6 +102,7 @@ def montar(linhas):
             "rua": bonito(r["Nome da Rua"]) + (f", {r['Numero Rua'].strip()}" if r["Numero Rua"].strip() else ""),
             "bairro": bonito(r["Bairro"]),
             "bandeira": bonito(r["Bandeira"]),
+            "pos": posicoes.get(re.sub(r"\D", "", cnpj).zfill(14)),  # [lat, lon, aproximada]
             "precos": {},
         })
         atual = p["precos"].get(r["Produto"].strip())

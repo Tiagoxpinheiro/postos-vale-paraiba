@@ -6,6 +6,8 @@ Site independente, sem vínculo com a ANP ou com o governo.
 
 - `modelo.html`: a página. Edite aqui, nunca em `index.html`.
 - `atualizar.py`: baixa os dados e gera `index.html`. Só usa a biblioteca padrão do Python.
+- `posicoes.json`: posição de cada posto por CNPJ (IBGE, Censo 2022, e © colaboradores do OpenStreetMap, ODbL). `1` no fim = aproximada.
+- `leaflet/`: biblioteca do mapa, versão 1.9.4.
 - `.github/workflows/publicar.yml`: atualiza aos sábados e segundas e publica no GitHub Pages.
 
 Para atualizar na hora: aba **Actions** > **Atualizar e publicar** > **Run workflow**.
