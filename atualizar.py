@@ -95,15 +95,20 @@ def codigo(cnpj):
 def aplicar_recebidos(postos, hoje=None):
     """Põe por cima os preços de recebidos.json que forem tão novos quanto os da ANP.
 
-    Entram como [preço, data, 1]; os da ANP são [preço, data].
+    Entram como [preço, data, 1]; os da ANP são [preço, data]. O da ANP que ficou por baixo
+    vai para p["anp"], para voltar quando o recebido vencer ou for removido.
     """
     arquivo = AQUI / "recebidos.json"
     recebidos = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
     limite = ((hoje or datetime.now()) - timedelta(days=DIAS_RECEBIDO)).strftime("%Y-%m-%d")
     for p in postos:
+        base = p.pop("anp", {})
+        p["precos"] = {**{k: v for k, v in p["precos"].items() if len(v) == 2}, **base}
         for produto, (preco, data) in recebidos.get(p["id"], {}).items():
             atual = p["precos"].get(produto)
             if data >= limite and (atual is None or data >= atual[1]):
+                if atual:
+                    p.setdefault("anp", {})[produto] = atual
                 p["precos"][produto] = [preco, data, 1]
 
 
@@ -258,7 +263,7 @@ def main():
     if antes and dados["ultima"] < antes["ultima"]:
         sys.exit(f"A ANP devolveu dados mais antigos ({dados['ultima']}). index.html não foi alterado.")
     if antes:
-        antes_preco = sum(any(len(v) == 2 for v in p["precos"].values()) for p in antes["postos"])  # só ANP
+        antes_preco = sum("anp" in p or any(len(v) == 2 for v in p["precos"].values()) for p in antes["postos"])  # só ANP
         for tipo, agora, era in [("com preço", len(com_preco), antes_preco),
                                  ("no total", len(postos), len(antes["postos"]))]:
             if agora < era / 2:

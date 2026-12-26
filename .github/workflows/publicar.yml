@@ -65,7 +65,7 @@ jobs:
             git push
           fi
       - name: Separar só a página
-        run: mkdir site && cp -r index.html leaflet site/
+        run: mkdir site && cp -r index.html admin.html admin.js leaflet site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

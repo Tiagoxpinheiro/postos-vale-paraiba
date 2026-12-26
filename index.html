@@ -140,7 +140,6 @@ footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var
 {
 // Número que recebe as fotos: 55 + DDD + número, só dígitos. Vazio = botão escondido no site público.
 const WHATS='5512996666910';
-const REPO='https://github.com/Tiagoxpinheiro/postos-vale-paraiba';
 const D=JSON.parse(document.getElementById('dados').textContent);
 const $=id=>document.getElementById(id);
 // A ANP registra a distribuidora; o motorista conhece a marca da placa.
@@ -168,10 +167,10 @@ const linkFoto=p=>{
   const t='Olá! Vou enviar a foto da placa de preços deste posto:\n'+p.nome+', '+local(p)+'\n'+location.origin+location.pathname+'?posto='+p.id;
   const a=fora('https://wa.me/'+WHATS+'?text='+encodeURIComponent(t),'Enviar foto dos preços');a.classList.add('foto');return a;
 };
-// Modo do dono: abrir o site uma vez com #dono no fim do endereço. Só mostra o atalho; quem valida é o GitHub.
+// Atalho para o painel (admin.html), que liga isto ao entrar. Só mostra o link; quem protege é a senha do painel.
 let dono=false;
 try{if(location.hash==='#dono')localStorage.setItem('dono','1');dono=!!localStorage.getItem('dono')}catch{}
-const linkDono=p=>dono?fora(REPO+'/issues/new?template=preco.yml&title='+encodeURIComponent('Preço: '+p.nome+', '+p.cidade)+'&posto='+p.id,'Atualizar preço'):'';
+const linkDono=p=>dono?fora('admin.html?posto='+p.id,'Atualizar preço'):'';
 let prod=NOMES[0][0],sel=null,eu=null;
 
 for(const [v,t] of NOMES){const b=el('button',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prod=v;mostrar()};$('chips').append(b)}

@@ -41,6 +41,8 @@ def ler_data(texto):
 
 
 def ler_preco(nome, texto, comum):
+    if texto.lower() == "remover":
+        return None
     achado = re.fullmatch(r"(?:R\$)?\s*(\d{1,3})(?:[.,](\d{1,3}))?", texto)
     if not achado:
         raise ValueError(f"{nome}: não entendi o preço {texto}. Use, por exemplo, 5,79.")
@@ -83,10 +85,14 @@ def main():
         except ValueError as erro:
             saida.append({"number": f["number"], "texto": f"Não publicado. {erro} Abra um novo formulário."})
             continue
+        remover = [p for p, v in precos.items() if v[0] is None]
+        precos = {p: v for p, v in precos.items() if p not in remover}
         guardado = recebidos.setdefault(posto["id"], {})
         velhos = [p for p, v in precos.items() if v[1] < max([x[p][1] for x in (guardado, posto["precos"]) if p in x] or [""])]
+        for p in remover:
+            guardado.pop(p, None)
         guardado.update({p: v for p, v in precos.items() if p not in velhos})
-        texto = f"Publicado: {posto['nome']}, {posto['cidade']}."
+        texto = f"{'Publicado' if precos else 'Removido'}: {posto['nome']}, {posto['cidade']}."
         if velhos:
             texto = f"{posto['nome']}: o site já tem preço mais novo que a foto para {', '.join(velhos)}. O restante, se houver, foi publicado."
         saida.append({"number": f["number"], "texto": texto})

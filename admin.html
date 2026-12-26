@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Painel · Postos do Vale</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14150f);--ink:light-dark(#17180f,#f5f4ea);--mute:light-dark(#5b5c50,#b5b5a6);--line:light-dark(#dcdcd0,#383a2e);--amar:#ffd21f;--preto:#17180f;--ok:light-dark(#00664f,#62d9b5);--erro:light-dark(#a3210f,#ff9d8c)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+header{background:var(--amar);color:var(--preto);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;line-height:1.2;margin:0}
+h2{font-size:20px;line-height:1.25;margin:28px 0 6px}
+h2:first-child{margin-top:0}
+main{max-width:620px;margin:auto;padding:20px 16px 48px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:15px}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input{width:100%;min-height:46px;font-size:16px;border:1px solid var(--mute);border-radius:8px;background:transparent;padding:0 12px}
+.bt{min-height:48px;padding:0 20px;border:0;border-radius:8px;background:var(--amar);color:var(--preto);font-weight:700;margin-top:16px}
+.bt:disabled{opacity:.55;cursor:default}
+.tx{border:0;background:none;padding:0;min-height:44px;color:var(--ok);font-weight:600;text-decoration:underline}
+#sair{min-height:40px;padding:0 14px;border:2px solid var(--preto);border-radius:8px;background:none;font-weight:600}
+ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
+a{color:var(--ok)}
+#achados button{display:block;width:100%;text-align:left;min-height:52px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none}
+#achados small,.linha small{display:block;color:var(--mute);font-size:14px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}
+.aviso{border-radius:8px;background:var(--preto);color:#fff;padding:12px 14px;margin-top:16px}
+.erro{color:var(--erro);font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>Painel do Postos do Vale</h1><button id="sair" type="button" hidden>Sair</button></header>
+<main>
+  <noscript>O painel precisa de JavaScript.</noscript>
+  <form id="criar" hidden>
+    <h2>Configurar este aparelho</h2>
+    <p>Você faz isto uma vez em cada celular ou computador. Depois, entra só com a senha.</p>
+    <ol>
+      <li>Abra a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">criação de chave do GitHub</a>.</li>
+      <li>Em Repository access, escolha Only select repositories e marque só postos-vale-paraiba.</li>
+      <li>Em Permissions, adicione só Issues, com Read and write.</li>
+      <li>Gere a chave, copie e cole aqui.</li>
+    </ol>
+    <label for="chave">Chave do GitHub</label><input id="chave" type="password" autocomplete="off" spellcheck="false" required>
+    <label for="s1">Crie sua senha de administrador</label><input id="s1" type="password" autocomplete="new-password" minlength="12" required aria-describedby="ds">
+    <p id="ds" class="mute">Mínimo de 12 caracteres. Uma frase curta funciona bem.</p>
+    <label for="s2">Repita a senha</label><input id="s2" type="password" autocomplete="new-password" required>
+    <button class="bt">Salvar e entrar</button>
+    <p class="mute">A chave fica criptografada pela sua senha, só neste aparelho. A senha não é guardada nem enviada a ninguém.</p>
+  </form>
+  <form id="entrar" hidden>
+    <h2>Entrar</h2>
+    <label for="senha">Senha de administrador</label><input id="senha" type="password" autocomplete="current-password" required>
+    <button class="bt">Entrar</button>
+    <p><button id="esqueci" class="tx" type="button">Esqueci a senha ou troquei a chave</button></p>
+  </form>
+  <p id="erro" class="erro" role="alert"></p>
+  <div id="painel" hidden>
+    <h2>Atualizar preço</h2>
+    <label for="q">Posto ou revenda</label><input id="q" type="search" autocomplete="off" placeholder="Nome, bairro, rua ou cidade">
+    <div id="achados"></div>
+    <form id="precos" hidden>
+      <p><strong id="pnome"></strong><br><span id="plocal" class="mute"></span></p>
+      <p class="mute">Preencha só o que aparece na foto. O valor em cinza é o que está no site.</p>
+      <div id="campos" class="grade"></div>
+      <label for="data">Data da foto</label><input id="data" type="date" required>
+      <button class="bt" id="publicar">Publicar preços</button>
+    </form>
+    <p id="aviso" class="aviso" role="status" hidden></p>
+    <h2>Preços por foto no ar</h2>
+    <div id="vigor"></div>
+    <h2>Situação do site</h2>
+    <p id="situacao"></p>
+  </div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
