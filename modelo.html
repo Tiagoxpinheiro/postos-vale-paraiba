@@ -17,10 +17,10 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ok);outline-offset:2px}
 header{background:var(--amar);color:var(--preto);padding:10px 16px 12px}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:24px;line-height:1.1;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(19px,5.6vw,24px);line-height:1.1;margin:0;letter-spacing:-.01em}
 #data{margin:2px 0 0;font-size:13px}
 .modo{display:flex;background:var(--preto);border-radius:10px;padding:3px;flex:none}
-.modo button{border:0;background:none;color:#fff;min-height:40px;padding:0 14px;border-radius:8px;font-weight:600}
+.modo button{border:0;background:none;color:#fff;min-height:40px;padding:0 10px;font-size:15px;border-radius:8px;font-weight:600}
 .modo [aria-pressed=true]{background:#fff;color:var(--preto)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
 .chips button{flex:none;min-height:42px;padding:0 14px;border:2px solid var(--preto);border-radius:21px;background:none;font-weight:600}
@@ -67,13 +67,34 @@ li button{border:0;background:none;padding:0;min-height:44px;color:var(--ok);fon
 .val span{font-size:14px;color:var(--mute)}
 .min b{background:var(--amar);color:var(--preto);padding:2px 8px;border-radius:6px}
 .aviso{background:var(--preto);color:#fff;padding:10px 14px;border-radius:8px;margin:8px 0 0;font-size:14px}
+#vcid{position:absolute;inset:0;overflow:auto;padding:16px max(16px,calc(50vw - 440px)) 32px}
+#vcid h2{margin:0;font-size:20px;line-height:1.25}
+#vcid h3{margin:28px 0 4px;font-size:18px}
+#vcid p{margin:4px 0;color:var(--mute);font-size:15px}
+.agora{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0}
+.agora b{font-size:40px;line-height:1;background:var(--amar);color:var(--preto);border-radius:8px;padding:5px 10px 7px}
+.agora span{font-size:17px;font-weight:600}
+#graf{position:relative;margin-top:14px}
+#graf svg{display:block;width:100%;height:190px;overflow:visible;touch-action:pan-y}
+#graf text{fill:var(--mute);font-size:13px}#graf text.f{fill:var(--ink);font-weight:700;font-size:14px}
+#dica{position:absolute;top:0;pointer-events:none;background:var(--preto);color:#fff;border-radius:6px;padding:5px 9px;font-size:13px;line-height:1.35;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 4px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+#comp button{display:grid;grid-template-columns:minmax(0,9.5em) minmax(40px,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px}
+#comp button[aria-current=true]{font-weight:700}
+#comp i{position:relative;height:2px;background:var(--line)}
+#comp i::before{content:"";position:absolute;left:var(--x);top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
+#comp [aria-current=true] i::before{background:var(--amar);box-shadow:0 0 0 2px var(--ink)}
+#comp span:last-child{text-align:right;font-variant-numeric:tabular-nums}#comp small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.acoes{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.foto{border:2px solid var(--ok);border-radius:22px;padding:0 16px;text-decoration:none}
 footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var(--mute)}footer a{color:var(--ok)}
 </style>
 </head>
 <body>
 <header>
   <div class="topo"><div><h1>Postos do Vale</h1><p id="data"></p></div>
-    <div class="modo" role="group" aria-label="Modo de exibição"><button id="bmapa" type="button" aria-pressed="true">Mapa</button><button id="blista" type="button" aria-pressed="false">Lista</button></div></div>
+    <div class="modo" role="group" aria-label="Modo de exibição"><button id="bmapa" type="button" aria-pressed="true">Mapa</button><button id="blista" type="button" aria-pressed="false">Lista</button><button id="bcid" type="button" aria-pressed="false">Cidades</button></div></div>
   <div class="chips" id="chips" role="group" aria-label="Combustível"></div>
   <div class="filtros"><select id="cid" aria-label="Cidade"></select><input id="busca" type="search" autocomplete="off" placeholder="Posto, bairro, rua" aria-label="Buscar posto, bairro, rua ou bandeira"></div>
   <p id="velho" class="aviso" hidden></p>
@@ -81,7 +102,7 @@ footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var
 <main>
   <section id="vmapa" aria-label="Mapa dos postos">
     <div id="mapa"></div>
-    <div class="leg"><div id="leg"></div><label><input id="reg" type="checkbox" checked><span id="treg"></span></label></div>
+    <div class="leg"><div id="leg"></div><label id="lreg"><input id="reg" type="checkbox" checked><span id="treg"></span></label></div>
     <button id="perto" type="button">Perto de mim</button>
     <p id="msg" role="status" hidden></p>
     <article id="ficha" aria-live="polite" hidden></article>
@@ -94,33 +115,63 @@ footer{border-top:1px solid var(--line);margin-top:16px;font-size:14px;color:var
     <details id="dreg"><summary id="sreg"></summary><ol id="regs"></ol></details>
     <footer>
       <p>Os preços são os da data de coleta de cada posto e podem ter mudado. Confirme na bomba antes de abastecer.</p>
+      <p>Preços marcados como “por foto” foram enviados por visitantes e conferidos na foto da placa. A foto e o telefone de quem envia não são publicados.</p>
       <p id="sem"></p>
       <p>Postos registrados: <a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-cadastrais-dos-revendedores-varejistas-de-combustiveis-automotivos">cadastro de revendedores autorizados da ANP</a>.</p>
       <p>Preços: <a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis">pesquisa semanal da ANP</a>. Posição dos postos: IBGE (Censo 2022) e <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>; pode haver diferença em relação ao local exato. Sua localização, se permitida, não é enviada a este site.</p>
       <p>Site independente, sem vínculo com a ANP ou com o governo.</p>
     </footer>
   </section>
+  <section id="vcid" aria-label="Variação do preço e comparação entre cidades" hidden>
+    <h2 id="ctit"></h2>
+    <div class="agora"><b id="cmed"></b><span id="cvar"></span></div>
+    <p id="cinfo"></p>
+    <div id="graf"></div>
+    <details id="dtab"><summary>Ver os valores de cada semana</summary><table><thead><tr><th>Semana</th><th>Média</th><th>Pesquisados</th></tr></thead><tbody id="tsem"></tbody></table></details>
+    <h3>Comparação entre cidades</h3>
+    <p id="ccomp"></p>
+    <div id="comp"></div>
+    <footer><p>Médias calculadas por este site com os dados abertos da ANP; podem diferir em 1 centavo das publicadas por ela. A variação compara só os postos ou revendas pesquisados na semana e na pesquisa anterior. A ANP não pesquisa todas as cidades nem todos os postos.</p></footer>
+  </section>
 </main>
 <script id="dados" type="application/json">__DADOS__</script>
 <script src="leaflet/leaflet.js"></script>
 <script>
 {
+// Número que recebe as fotos: 55 + DDD + número, só dígitos. Vazio = botão escondido no site público.
+const WHATS='5512996666910';
+const REPO='https://github.com/Tiagoxpinheiro/postos-vale-paraiba';
 const D=JSON.parse(document.getElementById('dados').textContent);
 const $=id=>document.getElementById(id);
 // A ANP registra a distribuidora; o motorista conhece a marca da placa.
 const MARCA={Raizen:'Shell (Raízen)',Vibra:'Petrobras (Vibra)',Branca:'Branca (sem marca)'};
 for(const p of D.postos)p.bandeira=MARCA[p.bandeira]||p.bandeira;
-const NOMES=[['GASOLINA','Gasolina'],['ETANOL','Etanol'],['DIESEL S10','Diesel S10'],['GASOLINA ADITIVADA','Gasolina aditivada'],['DIESEL','Diesel S500'],['GNV','GNV']].filter(([v])=>D.postos.some(p=>p.precos[v]));
-const VAZIO='Nenhum posto com esses filtros. Tente outra cidade ou combustível.';
+const NOMES=[['GASOLINA','Gasolina'],['ETANOL','Etanol'],['DIESEL S10','Diesel S10'],['GASOLINA ADITIVADA','Gasolina aditivada'],['DIESEL','Diesel S500'],['GNV','GNV'],['GLP','Botijão 13 kg']].filter(([v])=>D.postos.some(p=>p.precos[v]));
+const VAZIO='Nada encontrado com esses filtros. Tente outra cidade ou combustível.';
 const rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const br=d=>d.split('-').reverse().join('/');
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const dias=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5;
-const un=p=>p==='GNV'?'por m³':'por litro';
+const un=p=>p==='GNV'?'por m³':p==='GLP'?'por botijão':'por litro';
+const gas=()=>prod==='GLP';
+const nomeProd=()=>NOMES.find(n=>n[0]===prod)[1];
+const quem=n=>n+(gas()?(n===1?' revenda':' revendas'):(n===1?' posto':' postos'));
+const soGas=p=>!p.aut&&Object.keys(p.precos).every(k=>k==='GLP');
+const marca=p=>gas()&&p.gas?'Marca: '+(p.gas==='Branca'?'sem marca':p.gas):'Bandeira: '+p.bandeira;
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const endereco=p=>p.rua+', '+p.bairro+', '+p.cidade+' - SP';
 const local=p=>[p.rua,p.bairro,p.cidade].filter(Boolean).join(' · ');
 const fora=(href,txt)=>{const a=el('a',txt,'ir');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
+const teste=location.hostname==='localhost';
+const linkFoto=p=>{
+  if(!WHATS&&!teste)return '';
+  const t='Olá! Vou enviar a foto da placa de preços deste posto:\n'+p.nome+', '+local(p)+'\n'+location.origin+location.pathname+'?posto='+p.id;
+  const a=fora('https://wa.me/'+WHATS+'?text='+encodeURIComponent(t),'Enviar foto dos preços');a.classList.add('foto');return a;
+};
+// Modo do dono: abrir o site uma vez com #dono no fim do endereço. Só mostra o atalho; quem valida é o GitHub.
+let dono=false;
+try{if(location.hash==='#dono')localStorage.setItem('dono','1');dono=!!localStorage.getItem('dono')}catch{}
+const linkDono=p=>dono?fora(REPO+'/issues/new?template=preco.yml&title='+encodeURIComponent('Preço: '+p.nome+', '+p.cidade)+'&posto='+p.id,'Atualizar preço'):'';
 let prod=NOMES[0][0],sel=null,eu=null;
 
 for(const [v,t] of NOMES){const b=el('button',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prod=v;mostrar()};$('chips').append(b)}
@@ -141,18 +192,19 @@ if(mapa){
   mapa.on('click',fechar);
 }
 const COR={b:'#0b7a4b',m:'#b27f00',c:'#c4321f',r:'#5d6470'};
-const icone=(cor,on,w=26,h=32)=>L.divIcon({className:'pino'+(on?' sel':''),iconSize:[w,h],iconAnchor:[w/2,h],html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31C9 25 2 19.5 2 12.5a11 11 0 0 1 22 0C24 19.5 17 25 13 31z" fill="'+cor+'" stroke="#fff" stroke-width="1.5"/><path d="M8 18V8a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v10M7 18h9M9.5 9.5h4V12h-4zM15 12h1.500v3.500a1.200 1.200 0 0 0 2.400 0V10l-2-2" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
+const BOMBA='M8 18V8a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v10M7 18h9M9.5 9.5h4V12h-4zM15 12h1.500v3.500a1.200 1.200 0 0 0 2.400 0V10l-2-2',BOTIJAO='M9 11.500a4 3 0 0 1 8 0V17a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 9 17zM11 8.500V6h4v2.500M9 14h8';
+const icone=(cor,on,w=26,h=32)=>L.divIcon({className:'pino'+(on?' sel':''),iconSize:[w,h],iconAnchor:[w/2,h],html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31C9 25 2 19.5 2 12.5a11 11 0 0 1 22 0C24 19.5 17 25 13 31z" fill="'+cor+'" stroke="#fff" stroke-width="1.5"/><path d="'+(gas()?BOTIJAO:BOMBA)+'" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
 
 function daBusca(){
   const cid=$('cid').value,q=norm($('busca').value).split(/\s+/).filter(Boolean);
   return D.postos.filter(p=>{
     if(cid&&p.cidade!==cid)return false;
-    const t=norm([p.nome,p.cidade,p.bairro,p.bandeira,p.rua].join(' '));
+    const t=norm([p.nome,p.cidade,p.bairro,gas()&&p.gas||p.bandeira,p.rua].join(' '));
     return q.every(w=>t.includes(w));
   });
 }
-const semPreco=()=>daBusca().filter(p=>!p.precos[prod]).sort((a,b)=>a.cidade.localeCompare(b.cidade,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
-const visivel=p=>daBusca().includes(p)&&(p.precos[prod]?filtrados().includes(p):$('reg').checked);
+const semPreco=()=>gas()?[]:daBusca().filter(p=>!p.precos[prod]&&!soGas(p)).sort((a,b)=>a.cidade.localeCompare(b.cidade,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
+const visivel=p=>daBusca().includes(p)&&(p.precos[prod]?filtrados().includes(p):$('reg').checked&&semPreco().includes(p));
 function filtrados(){
   return daBusca().filter(p=>p.precos[prod]&&(!$('rec').checked||dias(D.ultima,p.precos[prod][1])<7))
     .sort((a,b)=>a.precos[prod][0]-b.precos[prod][0]||b.precos[prod][1].localeCompare(a.precos[prod][1]));
@@ -167,18 +219,19 @@ function fechar(){sel=null;$('ficha').hidden=true;$('perto').hidden=false;pinos(
 function abrir(p){
   sel=p;$('perto').hidden=true;
   const x=el('button','×');x.id='fechar';x.type='button';x.setAttribute('aria-label','Fechar');x.onclick=fechar;
-  const tem=p.precos[prod],comb=NOMES.find(n=>n[0]===prod)[1],pr=el('p',null,'preco'),dl=el('dl');
-  if(tem)pr.append(el('b',rs(tem[0])),el('span',comb+', '+un(prod)));
+  const tem=p.precos[prod],comb=nomeProd(),pr=el('p',null,'preco'),dl=el('dl');
+  if(tem)pr.append(el('b',rs(tem[0])),el('span',gas()?comb:comb+', '+un(prod)));
   else pr.append(el('span','Sem preço de '+comb+' na pesquisa atual da ANP.'));
   for(const [v,t] of NOMES)if(v!==prod&&p.precos[v]){const d=el('div');d.append(el('dt',t),el('dd',rs(p.precos[v][0])));dl.append(d)}
   const f=$('ficha');
-  f.replaceChildren(x,el('h2',p.nome),pr,el('p',(tem?'Coletado em '+br(tem[1])+' · ':'')+'Bandeira: '+p.bandeira),el('p',local(p)));
+  f.replaceChildren(x,el('h2',p.nome),pr,el('p',(tem?(tem[2]?'Informado por foto em ':'Coletado pela ANP em ')+br(tem[1])+' · ':'')+marca(p)),el('p',local(p)));
   if(p.aut)f.append(el('p','Autorização ANP: '+p.aut));
   if(dl.children.length)f.append(dl);
-  if(p.pos[2])f.append(el('p','Posição aproximada no mapa. Confira o endereço.'));
-  f.append(fora('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(endereco(p)),'Como chegar'));
+  if(p.pos&&p.pos[2])f.append(el('p','Posição aproximada no mapa. Confira o endereço.'));
+  const ac=el('div',null,'acoes');ac.append(fora('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(endereco(p)),'Como chegar'),linkFoto(p),linkDono(p));f.append(ac);
+  if(WHATS||teste)f.append(el('p','A foto vai pelo WhatsApp. Fotografe só a placa de preços, com o carro parado.'));
   f.hidden=false;f.scrollTop=0;pinos();
-  mapa.panInside(p.pos.slice(0,2),{paddingTopLeft:[30,60],paddingBottomRight:[30,f.offsetHeight+45]});
+  if(p.pos&&mapa)mapa.panInside(p.pos.slice(0,2),{paddingTopLeft:[30,60],paddingBottomRight:[30,f.offsetHeight+45]});
 }
 function pinos(){
   if(!mapa)return;
@@ -193,14 +246,14 @@ function pinos(){
     const x=p.precos[prod][0],k=!varia||(x>t1&&x<=t2)?'m':x<=t1?'b':'c',txt=p.nome+', '+rs(x);
     L.marker(p.pos.slice(0,2),{icon:icone(COR[k],p===sel),title:txt,alt:txt,riseOnHover:true}).on('click',()=>abrir(p)).addTo(camada);
   }
-  $('leg').hidden=!varia;
+  $('leg').hidden=!varia;$('lreg').hidden=gas();$('leg').parentNode.hidden=gas()&&!varia;
   if(varia)$('leg').replaceChildren(...[['b','até '+rs(t1)],['m','até '+rs(t2)],['c','acima de '+rs(t2)]].map(([k,t])=>{const d=el('div'),i=el('i');i.style.background=COR[k];d.append(i,t);return d}));
   $('treg').textContent='sem preço ('+s.length+')';
   const todos=[...r,...s];
   avisar(!todos.length?VAZIO:!todos.some(p=>p.pos)?'Estes postos estão só na lista, sem posição no mapa.':!r.length?'Sem preço pesquisado aqui para este combustível. Em cinza, os postos registrados na ANP.':'');
 }
 function verMapa(p){
-  if(!p.pos||!mapa)return fora('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(endereco(p)),'Buscar endereço');
+  if(!p.pos||!mapa){const d=el('div',null,'acoes');d.append(fora('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(endereco(p)),'Buscar endereço'),linkFoto(p),linkDono(p));return d}
   const b=el('button','Ver no mapa');b.type='button';
   b.onclick=()=>{if(!p.precos[prod])$('reg').checked=true;modo(true);mapa.setView(p.pos.slice(0,2),16);abrir(p)};
   return b;
@@ -214,30 +267,108 @@ function lista(){
   $('tmin').textContent=v.length?rs(v[0]):'–';
   $('tmed').textContent=v.length?rs(v.reduce((a,b)=>a+b,0)/v.length):'–';
   $('tmax').textContent=v.length?rs(v[v.length-1]):'–';
-  $('resumo').textContent=r.length?r.length+(r.length===1?' posto':' postos')+', do mais barato ao mais caro'+(sem?' ('+sem+' sem posição no mapa)':''):VAZIO;
+  $('resumo').textContent=r.length?quem(r.length)+', do mais barato ao mais caro'+(sem?' ('+sem+' sem posição no mapa)':''):VAZIO;
   $('lista').replaceChildren(...r.map(p=>{
-    const [preco,data]=p.precos[prod],li=el('li'),m=el('div'),val=el('div',null,'val'+(preco===v[0]?' min':''));
-    m.append(el('h3',p.nome),el('p',local(p)),el('p','Bandeira: '+p.bandeira));
+    const [preco,data,foto]=p.precos[prod],li=el('li'),m=el('div'),val=el('div',null,'val'+(preco===v[0]?' min':''));
+    m.append(el('h3',p.nome),el('p',local(p)),el('p',marca(p)));
     const g=p.precos.GASOLINA,e=p.precos.ETANOL;
     if((prod==='GASOLINA'||prod==='ETANOL')&&g&&e&&g[1]===e[1]){const pc=Math.round(e[0]/g[0]*100);m.append(el('p','Etanol custa '+pc+'% da gasolina: '+(pc<=70?'etanol':'gasolina')+' tende a compensar'))}
     m.append(verMapa(p));
-    val.append(el('b',rs(preco)),el('span',un(prod)),el('br'),el('span','em '+br(data)));
+    val.append(el('b',rs(preco)),el('span',un(prod)),el('br'),el('span',(foto?'por foto, ':'em ')+br(data)));
     li.append(el('span',v.indexOf(preco)+1+'º','pos'),m,val);return li;
   }));
 }
+// Variação semanal e comparação entre cidades
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const fimSem=d=>new Date(Date.parse(d)+6*864e5).toISOString().slice(0,10);
+const serie=c=>(D.historico[c]||{})[prod]||{};
+// Último valor da cidade até a semana, aceitando até 14 dias (nem toda cidade é pesquisada toda semana).
+function ate(c,sem){
+  const s=serie(c),k=Object.keys(s).filter(d=>d<=sem&&dias(sem,d)<=14).sort().pop();
+  return k?{d:k,v:s[k]}:null;
+}
+function regiao(sem){
+  const x=Object.keys(D.historico).map(c=>ate(c,sem)).filter(Boolean),n=x.reduce((a,b)=>a+b.v[1],0);
+  if(!n)return null;
+  const u=x.filter(a=>a.d===sem&&a.v[3]),nu=u.reduce((a,b)=>a+b.v[3],0);
+  return {d:sem,v:[x.reduce((a,b)=>a+b.v[0]*b.v[1],0)/n,n,nu?u.reduce((a,b)=>a+b.v[2]*b.v[3],0)/nu:null,nu]};
+}
+function variacao(v){
+  if(v[2]==null||v[3]<3)return 'sem comparação';
+  const c=Math.round(v[2]*100)/100;
+  return !c?'estável':(c>0?'▲ subiu ':'▼ caiu ')+rs(Math.abs(c));
+}
+let pontos=[];
+function cidades(){
+  if($('vcid').hidden)return;
+  const cid=$('cid').value,ult=D.semanas[D.semanas.length-1];
+  pontos=(cid?D.semanas.filter(d=>serie(cid)[d]).map(d=>({d,v:serie(cid)[d]})):D.semanas.map(regiao).filter(Boolean));
+  const u=pontos[pontos.length-1];
+  $('ctit').textContent=nomeProd()+' em '+(cid||'toda a região');
+  $('graf').hidden=pontos.length<2;$('dtab').hidden=!pontos.length;$('cmed').hidden=!u;
+  if(u){
+    $('cmed').textContent=rs(u.v[0]);
+    const v=variacao(u.v);
+    $('cvar').textContent=v==='sem comparação'?'Sem comparação com a pesquisa anterior':v==='estável'?'Estável desde a pesquisa anterior':v[0]+' '+v.slice(2)[0].toUpperCase()+v.slice(3)+' desde a pesquisa anterior';
+    $('cinfo').textContent='Média '+un(prod)+', semana de '+dm(u.d)+' a '+dm(fimSem(u.d))+', em '+quem(u.v[1])+'.'+(v==='sem comparação'?'':' Variação calculada em '+quem(u.v[3])+' com preço nas duas pesquisas.');
+  }else{$('cvar').textContent='';$('cinfo').textContent='A ANP não pesquisou '+nomeProd()+' nesta cidade nas últimas '+D.semanas.length+' semanas. Veja as cidades pesquisadas abaixo.'}
+  $('tsem').replaceChildren(...pontos.slice().reverse().map(p=>{const tr=el('tr');tr.append(el('td',dm(p.d)+' a '+dm(fimSem(p.d))),el('td',rs(p.v[0])),el('td',p.v[1]));return tr}));
+  grafico();
+  const l=Object.keys(D.historico).map(c=>({c,...ate(c,ult)})).filter(x=>x.v).sort((a,b)=>a.v[0]-b.v[0]);
+  const lo=l.length?l[0].v[0]:0,hi=l.length?l[l.length-1].v[0]:0;
+  $('ccomp').textContent=l.length>1?'Da mais barata à mais cara: '+rs(hi-lo)+' de diferença entre '+l[0].c+' e '+l[l.length-1].c+'. Toque numa cidade para ver a variação.':l.length?'Só uma cidade foi pesquisada.':'Nenhuma cidade pesquisada nas últimas semanas.';
+  $('comp').replaceChildren(...l.map(x=>{
+    const b=el('button'),i=el('i'),v=el('span',rs(x.v[0]));b.type='button';
+    i.style.setProperty('--x',(hi>lo?4+92*(x.v[0]-lo)/(hi-lo):50)+'%');
+    v.append(el('small',variacao(x.v)+(x.d===ult?'':' ('+dm(x.d)+')')));
+    b.setAttribute('aria-current',x.c===cid);b.append(el('span',x.c),i,v);
+    b.onclick=()=>{$('cid').value=x.c;$('cid').onchange();$('vcid').scrollTop=0};return b;
+  }));
+}
+function grafico(){
+  const g=$('graf'),W=g.clientWidth,H=190,n=pontos.length;
+  if(n<2||!W)return;
+  const NS='http://www.w3.org/2000/svg',s=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+  const vs=pontos.map(p=>p.v[0]),passo=prod==='GLP'?2:.05;
+  let lo=Math.floor((Math.min(...vs)-passo/2)/passo)*passo,hi=Math.ceil((Math.max(...vs)+passo/2)/passo)*passo;
+  if(Math.round((hi-lo)/passo)%2)hi+=passo;  // a linha do meio cai num valor exato
+  const t0=Date.parse(pontos[0].d),t1=Date.parse(pontos[n-1].d),E=64,R=30,T=26,B=28;
+  const x=p=>E+(W-E-R)*(Date.parse(p.d)-t0)/(t1-t0),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
+  const svg=s('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Média semanal: de '+rs(vs[0])+' em '+dm(pontos[0].d)+' para '+rs(vs[n-1])+' em '+dm(pontos[n-1].d)});
+  for(const v of [lo,(lo+hi)/2,hi])svg.append(s('line',{x1:E,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),s('text',{x:E-8,y:y(v)+4,'text-anchor':'end'},rs(v)));
+  svg.append(s('polyline',{points:pontos.map(p=>x(p)+','+y(p.v[0])).join(' '),fill:'none',stroke:'var(--ok)','stroke-width':2,'stroke-linejoin':'round'}));
+  svg.append(s('text',{x:E,y:H-6},dm(pontos[0].d)),s('text',{x:W-R,y:H-6,'text-anchor':'middle'},dm(pontos[n-1].d)));
+  const guia=s('line',{y1:T,y2:H-B,stroke:'var(--mute)',visibility:'hidden'}),bola=s('circle',{r:5,fill:'var(--ok)',stroke:'var(--bg)','stroke-width':2});
+  const fim=s('text',{class:'f',x:x(pontos[n-1])+(R-4),y:y(vs[n-1])+(vs[n-2]>vs[n-1]?21:-11),'text-anchor':'end'},rs(vs[n-1]));
+  svg.append(guia,bola,fim);
+  const dica=el('div');dica.id='dica';dica.hidden=true;
+  const em=p=>{bola.setAttribute('cx',x(p));bola.setAttribute('cy',y(p.v[0]))};em(pontos[n-1]);
+  svg.onpointermove=svg.onpointerdown=e=>{
+    const px=e.clientX-svg.getBoundingClientRect().left,p=pontos.reduce((a,b)=>Math.abs(x(b)-px)<Math.abs(x(a)-px)?b:a);
+    em(p);guia.setAttribute('x1',x(p));guia.setAttribute('x2',x(p));guia.setAttribute('visibility','visible');fim.setAttribute('visibility','hidden');
+    dica.textContent=rs(p.v[0])+' · semana de '+dm(p.d);dica.hidden=false;
+    dica.style.left=Math.max(0,Math.min(W-dica.offsetWidth,x(p)-dica.offsetWidth/2))+'px';
+  };
+  svg.onpointerleave=()=>{em(pontos[n-1]);guia.setAttribute('visibility','hidden');fim.setAttribute('visibility','visible');dica.hidden=true};
+  g.replaceChildren(svg,dica);
+}
+addEventListener('resize',()=>{if(!$('vcid').hidden)grafico()});
 function mostrar(){
-  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.v===prod);
+  for(const b of $('chips').children){const on=b.dataset.v===prod;b.setAttribute('aria-pressed',on);if(on)$('chips').scrollLeft=b.offsetLeft-$('chips').offsetLeft-60}
   if(sel&&visivel(sel))abrir(sel);else fechar();
-  lista();
+  lista();cidades();
 }
 let reenquadrar=false;
-function modo(m){
-  $('vmapa').hidden=!m;$('painel').hidden=m;
-  $('bmapa').setAttribute('aria-pressed',m);$('blista').setAttribute('aria-pressed',!m);
+function modo(m){  // true = mapa, false = lista, 'cid' = cidades
+  const c=m==='cid';if(c)m=false;
+  $('vmapa').hidden=!m;$('painel').hidden=m||c;$('vcid').hidden=!c;$('busca').hidden=c;
+  $('bmapa').setAttribute('aria-pressed',m);$('blista').setAttribute('aria-pressed',!m&&!c);$('bcid').setAttribute('aria-pressed',c);
+  cidades();
   if(m&&mapa){mapa.invalidateSize();if(reenquadrar)enquadrar();reenquadrar=false}
 }
 $('bmapa').onclick=()=>modo(true);
 $('blista').onclick=()=>modo(false);
+$('bcid').onclick=()=>modo('cid');
 $('cid').onchange=()=>{mostrar();if($('vmapa').hidden)reenquadrar=true;else enquadrar()};
 let espera;
 $('busca').oninput=()=>{clearTimeout(espera);espera=setTimeout(()=>{mostrar();if($('vmapa').hidden)reenquadrar=true;else enquadrar()},250)};
@@ -255,6 +386,14 @@ $('perto').onclick=()=>{
 };
 if(mapa)enquadrar();else{modo(false);$('bmapa').disabled=true}
 mostrar();
+// Link direto para um posto (?posto=código), usado na mensagem do WhatsApp.
+const pedido=D.postos.find(p=>p.id===new URLSearchParams(location.search).get('posto'));
+if(pedido&&mapa){
+  const tem=NOMES.find(([v])=>pedido.precos[v]);
+  if(!pedido.precos[prod]&&tem)prod=tem[0];
+  if(pedido.pos)mapa.setView(pedido.pos.slice(0,2),16,{animate:false});
+  sel=pedido;mostrar();
+}
 }
 </script>
 </body>

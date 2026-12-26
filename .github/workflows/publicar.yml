@@ -8,18 +8,24 @@ on:
     # A segunda-feira cobre semanas em que a ANP publica com atraso.
     - cron: "17 9 * * 6,1"
   workflow_dispatch:
+  # Formulário de preço (foto recebida). Só vale quando aberto pelo dono do repositório.
+  issues:
+    types: [opened]
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
 concurrency:
-  group: publicar
+  # Formulário de outra pessoa fica num grupo à parte, para não cancelar uma atualização na fila.
+  group: ${{ (github.event_name != 'issues' || github.event.issue.user.login == github.repository_owner) && 'publicar' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   publicar:
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Preço'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -27,24 +33,35 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main  # quem esperou na fila precisa dos dados gravados pela execução anterior
       - uses: actions/setup-python@v7
         if: github.event_name != 'push'
         with:
           python-version: "3.12"
       # Se falhar, o site publicado continua no ar com os últimos dados bons.
       - name: Baixar preços da ANP
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: python atualizar.py
+      # Lê todos os formulários abertos do dono, não só o que disparou: se uma execução
+      # for cancelada na fila, a seguinte cuida do formulário dela.
+      - name: Aplicar preços recebidos
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --author "$GITHUB_REPOSITORY_OWNER" --state open --limit 100 --json number,title,body > formularios.json
+          python receber.py formularios.json
       - name: Guardar os dados novos
         if: github.event_name != 'push'
         run: |
-          if git diff --quiet -- index.html; then
+          if git diff --quiet -- index.html historico.json recebidos.json; then
             echo "Sem preços novos."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html
-            git commit -m "Atualiza preços da ANP"
+            git add index.html historico.json recebidos.json
+            git commit -m "Atualiza preços"
             git push
           fi
       - name: Separar só a página
@@ -55,3 +72,11 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Responder e fechar os formulários
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -c '.[]' resultado.json | while read -r r; do
+            gh issue close "$(jq -r .number <<<"$r")" --comment "$(jq -r .texto <<<"$r")"
+          done

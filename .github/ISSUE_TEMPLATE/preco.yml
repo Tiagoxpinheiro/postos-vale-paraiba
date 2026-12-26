@@ -1,0 +1,44 @@
+name: Atualizar preço de um posto
+description: Só funciona para o dono do site.
+title: "Preço: "
+body:
+  - type: input
+    id: posto
+    attributes:
+      label: Código do posto
+      description: Já vem preenchido pelo site.
+    validations:
+      required: true
+  - type: input
+    id: gasolina
+    attributes:
+      label: Gasolina
+  - type: input
+    id: aditivada
+    attributes:
+      label: Gasolina aditivada
+  - type: input
+    id: etanol
+    attributes:
+      label: Etanol
+  - type: input
+    id: s10
+    attributes:
+      label: Diesel S10
+  - type: input
+    id: s500
+    attributes:
+      label: Diesel S500
+  - type: input
+    id: gnv
+    attributes:
+      label: GNV
+  - type: input
+    id: glp
+    attributes:
+      label: Botijão 13 kg
+  - type: input
+    id: data
+    attributes:
+      label: Data da foto
+      description: Deixe vazio se for de hoje. Exemplo - 05/03
